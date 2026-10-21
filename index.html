@@ -2623,7 +2623,7 @@ function doCheckin(){const mk=currentMealWindow();
       if(dup){ciResult={status:'dup',meal:mk};}
       else{ciAdd(thNow().date,mk);apiPost('checkin',{date:thNow().date,meal:mk});try{localStorage.setItem(key,'1');}catch(e){}ciResult={status:'ok',meal:mk};}}}
   go('checkin');}
-const APP_VERSION='6.4';
+const APP_VERSION='6.5';
 function baseUrl(){return location.href.split('?')[0].split('#')[0];}
 /* เมนูวันนี้ — แสดงตามช่วงเวลา (เวลาไทย): ≤08:00 ทั้ง 3 คาบ · ≤13:00 เที่ยง+เย็น · ≤18:00 เย็น · หลัง 18:00 วันถัดไป */
 function todayMenuInfo(){const n=thNow();let meals=['breakfast','lunch','dinner'],nextDay=false;
@@ -2637,7 +2637,7 @@ function todayMenuInfo(){const n=thNow();let meals=['breakfast','lunch','dinner'
   return {di:di,meals:meals,nextDay:nextDay};}
 let mvDi=null,mvFixed=false;
 function openTodayMenu(){mvDi=mvDefaultDi();mvFixed=false;go('todayMenu');
-  if(apiEnabled())apiGetState().then(function(st){try{applyStateFromAPI(st);}catch(e){}if(screen==='todayMenu'){const L=mvDays().length;if(!mvFixed||mvDi===null||mvDi<0||mvDi>=L)mvDi=mvDefaultDi();render();}}).catch(function(){});}
+  if(apiEnabled())apiGetState('slim').then(function(st){try{applyStateFromAPI(st);}catch(e){}if(screen==='todayMenu'){const L=mvDays().length;if(!mvFixed||mvDi===null||mvDi<0||mvDi>=L)mvDi=mvDefaultDi();render();}}).catch(function(){});}
 /* รวมทุกวันของทุกรอบ (รอบเก่า + รอบปัจจุบัน) เรียงตามวันที่ เอาเฉพาะวันที่มีเมนูจริง */
 function mvDays(){const map={};const _td=thNow().date;
   (histRounds||[]).forEach(function(h){(h.menuDays||[]).forEach(function(d){if(d&&d.dateISO&&!map[d.dateISO])map[d.dateISO]={dateISO:d.dateISO,meals:d.meals||{},cur:false};});});
@@ -2730,11 +2730,30 @@ function allDatasets(scope){const arr=[{menuDays:menuDays,registrations:registra
 const API_URL = 'https://script.google.com/macros/s/AKfycbzFXgTliQIklmbnypdoAQTJ4q_NTRqjhAQKZvK6fwqbzOChR3a_POURzGhPRqxlBK9T/exec';
 function apiEnabled(){return !!API_URL;}
 /* มีตัวตัดเวลา: บนเน็ตช้า ถ้าโหลดเกิน 12 วิ จะ reject เพื่อให้ boot ไปใช้ข้อมูลแคช/ตัวอย่าง แทนค้างจอ */
-function apiGetState(){
+function apiGetState(scope){
   var ctrl=(typeof AbortController!=='undefined')?new AbortController():null;
-  var timer=setTimeout(function(){try{ctrl&&ctrl.abort();}catch(e){}},12000);
-  return fetch(API_URL+'?action=state',{cache:'no-store',signal:ctrl?ctrl.signal:undefined})
+  var timeout=scope==='slim'?8000:12000;
+  var timer=setTimeout(function(){try{ctrl&&ctrl.abort();}catch(e){}},timeout);
+  var url=API_URL+'?action=state'+(scope?'&scope='+scope:'');
+  return fetch(url,{cache:'no-store',signal:ctrl?ctrl.signal:undefined})
     .then(function(r){clearTimeout(timer);return r.json();},function(err){clearTimeout(timer);throw err;});
+}
+var _histLoaded=false,_histLoading=false;
+function ensureHistory(cb){
+  if(_histLoaded||!apiEnabled()){if(cb)cb();return;}
+  if(_histLoading){if(cb)setTimeout(function(){ensureHistory(cb);},300);return;}
+  _histLoading=true;
+  apiGetState('full').then(function(st){
+    histRounds=[];
+    (st.history||[]).forEach(function(h0){var h=Object.assign({},h0,{startDate:isoDateStr(h0.startDate)||h0.startDate});if(!isoDateStr(h.startDate))return;var days=[];for(var i=0;i<(h.rounds||0);i++)days.push({dateISO:ymd(addDays(h.startDate,i)),meals:{breakfast:[],lunch:[],dinner:[]}});
+      Object.keys(h.menu||{}).forEach(function(di){var d=Number(di);if(!days[d])return;Object.keys(h.menu[di]).forEach(function(mk){days[d].meals[mk]=h.menu[di][mk]||[];});});
+      var hr={};Object.keys(h.registrations||{}).forEach(function(c){hr[c]={};Object.keys(h.registrations[c]).forEach(function(di){hr[c][Number(di)]=h.registrations[c][di];});});
+      histRounds.push({startDate:h.startDate,rounds:h.rounds,menuDays:days,registrations:hr});});
+    serverFeedback=Array.isArray(st.feedback)?st.feedback:[];
+    _histLoaded=true;_histLoading=false;
+    saveStateCache(st);
+    if(cb)cb();
+  }).catch(function(){_histLoading=false;if(cb)cb();});
 }
 function apiPostRaw(action,data){if(!apiEnabled())return Promise.resolve({ok:true});
   return fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action:action},data))})
@@ -2778,7 +2797,7 @@ setInterval(moFlush,15000);
 try{window.addEventListener('online',moFlush);}catch(e){}
 /* ตรวจทานกับเซิร์ฟเวอร์: เทียบเมนูในเครื่องกับของจริง มื้อไหนขาด ส่งซ้ำทันที */
 function menuSig(items){return JSON.stringify((items||[]).map(function(x){return x.name;}));}
-function verifyMenus(){return apiGetState().then(function(st){const sm=st.menu||{};let miss=0;
+function verifyMenus(){return apiGetState('slim').then(function(st){const sm=st.menu||{};let miss=0;
   menuDays.forEach(function(d,di){MEALS.forEach(function(m){const mk=m[0];
     const srv=((sm[di]||sm[String(di)])||{})[mk]||[];
     if(menuSig(srv)!==menuSig(d.meals[mk])){miss++;queueMenuSave(di,mk);}});});
@@ -2792,14 +2811,14 @@ const LS_STATE='canteen_state_cache';
 function stripImgs(st){try{const c=JSON.parse(JSON.stringify(st));
   const rm=function(menu){Object.keys(menu||{}).forEach(function(di){Object.keys(menu[di]||{}).forEach(function(mk){(menu[di][mk]||[]).forEach(function(it){if(it&&it.img)delete it.img;});});});};
   rm(c.menu);(c.history||[]).forEach(function(h){rm(h.menu);});return c;}catch(e){return st;}}
-function saveStateCache(st){try{localStorage.setItem(LS_STATE,JSON.stringify(st));}catch(e){try{localStorage.setItem(LS_STATE,JSON.stringify(stripImgs(st)));}catch(e2){}}}
-function loadStateCache(){try{const s=localStorage.getItem(LS_STATE);return s?JSON.parse(s):null;}catch(e){return null;}}
+function saveStateCache(st){try{localStorage.setItem(LS_STATE,JSON.stringify(st));localStorage.setItem('canteen_sync_ts',String(Date.now()));}catch(e){try{localStorage.setItem(LS_STATE,JSON.stringify(stripImgs(st)));localStorage.setItem('canteen_sync_ts',String(Date.now()));}catch(e2){}}}
+function loadStateCache(){try{const s=localStorage.getItem(LS_STATE);if(!s)return null;var ts=Number(localStorage.getItem('canteen_sync_ts'))||0;if(ts)_lastSyncTime=ts;return JSON.parse(s);}catch(e){return null;}}
+var _lastSyncTime=0;
 function applyStateFromAPI(st){rounds=st.rounds||rounds;startDate=isoDateStr(st.startDate)||startDate;
   regGen=(st.regGen===undefined||st.regGen===null)?regGen:(Number(st.regGen)||0);
   regDeadlineISO=(st.regDeadline===undefined||st.regDeadline===null)?'':String(st.regDeadline||'');
   menuDays=emptyMenuDays();menuExtra=[];
   const menu=st.menu||{};
-  /* dayIndex ที่เกินจำนวนวันของรอบ ไม่ทิ้ง — เก็บใส่ menuExtra ไว้โชว์ในหน้าเมนู (คำนวณวันที่จาก startDate + dayIndex) */
   const _xtra={};
   const _pushX=function(base,d,mk,items){const k=ymd(addDays(base,d));if(!_xtra[k])_xtra[k]={dateISO:k,meals:{breakfast:[],lunch:[],dinner:[]}};_xtra[k].meals[mk]=items||[];};
   Object.keys(menu).forEach(di=>{const d=Number(di);
@@ -2810,29 +2829,36 @@ function applyStateFromAPI(st){rounds=st.rounds||rounds;startDate=isoDateStr(st.
   registrations={};
   const regs=st.registrations||{};
   Object.keys(regs).forEach(code=>{registrations[code]={};Object.keys(regs[code]).forEach(di=>{registrations[code][Number(di)]=regs[code][di];});});
-  histRounds=[];
-  (st.history||[]).forEach(h0=>{const h=Object.assign({},h0,{startDate:isoDateStr(h0.startDate)||h0.startDate});if(!isoDateStr(h.startDate))return;const days=[];for(let i=0;i<(h.rounds||0);i++)days.push({dateISO:ymd(addDays(h.startDate,i)),meals:{breakfast:[],lunch:[],dinner:[]}});
-    Object.keys(h.menu||{}).forEach(di=>{const d=Number(di);
-      if(!days[d]){if(isFinite(d)&&d>=0&&d<400)Object.keys(h.menu[di]).forEach(mk=>{_pushX(h.startDate,d,mk,h.menu[di][mk]);});return;}
-      Object.keys(h.menu[di]).forEach(mk=>{days[d].meals[mk]=h.menu[di][mk]||[];});});
-    const hr={};Object.keys(h.registrations||{}).forEach(c=>{hr[c]={};Object.keys(h.registrations[c]).forEach(di=>{hr[c][Number(di)]=h.registrations[c][di];});});
-    histRounds.push({startDate:h.startDate,rounds:h.rounds,menuDays:days,registrations:hr});});
+  if(!st._slim){
+    histRounds=[];
+    (st.history||[]).forEach(h0=>{const h=Object.assign({},h0,{startDate:isoDateStr(h0.startDate)||h0.startDate});if(!isoDateStr(h.startDate))return;const days=[];for(let i=0;i<(h.rounds||0);i++)days.push({dateISO:ymd(addDays(h.startDate,i)),meals:{breakfast:[],lunch:[],dinner:[]}});
+      Object.keys(h.menu||{}).forEach(di=>{const d=Number(di);
+        if(!days[d]){if(isFinite(d)&&d>=0&&d<400)Object.keys(h.menu[di]).forEach(mk=>{_pushX(h.startDate,d,mk,h.menu[di][mk]);});return;}
+        Object.keys(h.menu[di]).forEach(mk=>{days[d].meals[mk]=h.menu[di][mk]||[];});});
+      const hr={};Object.keys(h.registrations||{}).forEach(c=>{hr[c]={};Object.keys(h.registrations[c]).forEach(di=>{hr[c][Number(di)]=h.registrations[c][di];});});
+      histRounds.push({startDate:h.startDate,rounds:h.rounds,menuDays:days,registrations:hr});});
+    serverFeedback=Array.isArray(st.feedback)?st.feedback:[];
+    _histLoaded=true;
+  }
   checkins={};Object.keys(st.checkins||{}).forEach(d=>{const k=isoDateStr(d);if(k)checkins[k]=st.checkins[d];});
-  serverFeedback=Array.isArray(st.feedback)?st.feedback:[];
   menuExtra=Object.keys(_xtra).sort().map(function(k){return _xtra[k];});
-  saveStateCache(st);
+  _lastSyncTime=Date.now();
+  if(!st._slim)saveStateCache(st);
 }
 function afterBoot(){if(IS_CHECKIN)doCheckin();else render();}
 function boot(){
-  moLoad();moFlush(); /* มีมื้อค้างส่งจากคราวก่อน → ส่งต่อทันที */
+  moLoad();moFlush();
   if(apiEnabled()){
-    /* 1) มีแคชในเครื่อง → วาดจอทันทีไม่ต้องรอเน็ต  2) ค่อยดึงข้อมูลจริงมาอัปเดตทับเงียบ ๆ */
     let shown=false;
     if(!IS_CHECKIN){const c=loadStateCache();if(c){try{applyStateFromAPI(c);shown=true;afterBoot();}catch(e){}}}
-    apiGetState().then(st=>{applyStateFromAPI(st);stateFresh=true;
+    apiGetState('slim').then(st=>{applyStateFromAPI(st);stateFresh=true;
         if(!shown)afterBoot();
         else if(screen==='home'||screen==='todayMenu'){if(screen==='todayMenu'&&!mvFixed)mvDi=mvDefaultDi();render();}})
-      .catch(err=>{console.warn('boot fetch failed',err);if(shown){toast('⚠️ ออฟไลน์อยู่ · แสดงข้อมูลล่าสุดที่บันทึกไว้');return;}toast('⚠️ เชื่อมต่อฐานข้อมูลไม่ได้ ใช้ข้อมูลตัวอย่างชั่วคราว');seedRegs();afterBoot();});
+      .catch(err=>{console.warn('boot fetch failed',err);if(shown){
+        var age=Date.now()-_lastSyncTime;
+        if(age>3600000)toast('⚠️ ออฟไลน์อยู่ · ข้อมูลเก่า '+(age>86400000?Math.round(age/86400000)+' วัน':Math.round(age/3600000)+' ชม.'));
+        else toast('⚠️ ออฟไลน์อยู่ · แสดงข้อมูลล่าสุดที่บันทึกไว้');return;}
+        toast('⚠️ เชื่อมต่อฐานข้อมูลไม่ได้ ใช้ข้อมูลตัวอย่างชั่วคราว');seedRegs();afterBoot();});
   } else {
     seedRegs();
     seedHistory();
@@ -2987,7 +3013,7 @@ function startUser(){
   /* เข้าหน้าลงทะเบียนทันทีไม่ต้องรอ API — boot() โหลดข้อมูลไว้แล้ว */
   startUserGo();
   /* รีเฟรชข้อมูลเบื้องหลัง ไม่บล็อก UI */
-  if(apiEnabled())apiGetState().then(function(st){try{applyStateFromAPI(st);stateFresh=true;}catch(e){}}).catch(function(){});
+  if(apiEnabled())apiGetState('slim').then(function(st){try{applyStateFromAPI(st);stateFresh=true;}catch(e){}}).catch(function(){});
 }
 function startUserGo(){if(!regOpen()){go('regClosed');return;}if(!userMenuReady()){noMenuPopup();return;}codeInput='';go('userCode');}
 function renderRegClosed(){body().innerHTML=`<div style="text-align:center;padding-top:10px"><div style="font-size:62px;margin-bottom:10px">⏰</div><h2 style="font-size:21px;margin:0 0 10px;color:var(--brand)">หมดเวลาลงทะเบียนรอบนี้แล้วจ้า</h2><p style="color:var(--muted);font-size:15.5px;line-height:1.85;margin:0 0 20px">รอติดตามเมนูอาหารรอบหน้า 🍚<br><span style="font-size:13px">ระบบเปิดให้ลงทะเบียนถึง<br>${regDlText()} (เวลาประเทศไทย)</span></p></div><button class="btn btn-brand" onclick="go('home')">กลับหน้าแรก</button>`;}
@@ -3028,7 +3054,7 @@ function renderMyRegCode(){body().innerHTML=`<div class="card" style="text-align
   <button class="btn btn-ghost" style="margin-top:12px" onclick="go('home')">กลับหน้าแรก</button>`;}
 function keyMyReg(k){if(k==='del')myRegCode=myRegCode.slice(0,-1);
   else if(k==='ok'){const e=employees.find(x=>x.code===myRegCode);if(!e){toast('ไม่พบรหัสนี้');return;}myRegUser=e;go('myRegView');
-    if(apiEnabled())apiGetState().then(function(st){try{applyStateFromAPI(st);}catch(e2){}if(screen==='myRegView')render();}).catch(function(){});return;}
+    if(apiEnabled())apiGetState('slim').then(function(st){try{applyStateFromAPI(st);}catch(e2){}if(screen==='myRegView')render();}).catch(function(){});return;}
   else if(myRegCode.length<6)myRegCode+=k;const d=document.getElementById('codeDisp');if(d)d.textContent=myRegCode||'—';}
 function renderMyRegView(){const e=myRegUser;if(!e){go('myRegCode');return;}const recs=registrations[e.code]||{};let any=false;
   const html=menuDays.map((day,di)=>{const d=thDateISO(day.dateISO);if(isHoliday(di))return `<div class="card"><div class="sec-title">${d.dow} ${d.short}</div><div class="note" style="text-align:left;padding:4px">🏖️ วันหยุด</div></div>`;const am=availMealsFor(e,di);if(!am.length)return '';const r=recs[di]||{};
@@ -3112,7 +3138,7 @@ function clearRegAsk(){
     toast('กำลังล้างข้อมูล...');
     apiPost('clearRegistrations',{}).then(res=>{
       if(res&&res.ok){regDoneClearRound();registrations={};
-        apiGetState().then(st=>{applyStateFromAPI(st);}).catch(()=>{}).then(()=>{regDoneClearRound();toast('ล้างข้อมูลการลงทะเบียนแล้ว ✓ เริ่มบันทึกใหม่ได้เลย');go('adminHub');});}
+        apiGetState('slim').then(st=>{applyStateFromAPI(st);}).catch(()=>{}).then(()=>{regDoneClearRound();toast('ล้างข้อมูลการลงทะเบียนแล้ว ✓ เริ่มบันทึกใหม่ได้เลย');go('adminHub');});}
       else showPopup('⚠️','ล้างข้อมูลไม่สำเร็จ','เชื่อมต่อฐานข้อมูลไม่ได้ กรุณาตรวจอินเทอร์เน็ต<br>แล้วลองใหม่อีกครั้ง');
     });
   });}
@@ -3362,7 +3388,7 @@ function refreshDash(manual){
   if(!apiEnabled()){if(manual)toast('โหมดเดโม ไม่มีฐานข้อมูล');return;}
   if(manual)toast('กำลังรีเฟรช...');
   const before=regSig();
-  apiGetState().then(function(st){
+  apiGetState('slim').then(function(st){
     try{applyStateFromAPI(st);}catch(e){}
     dashUpdated=nowClock();
     if(screen==='adminDash'){
@@ -3378,7 +3404,7 @@ function startDashPoll(){
   dashTimer=setInterval(function(){if(screen!=='adminDash'){stopDashPoll();return;}refreshDash(false);},15000);
 }
 function stopDashPoll(){if(dashTimer){clearInterval(dashTimer);dashTimer=null;}}
-function scopeSeg(){return `<div class="seg" style="margin-bottom:10px"><button class="${dashScope==='current'?'active':''}" onclick="dashScope='current';renderDashBody()">รอบนี้</button><button class="${dashScope==='all'?'active':''}" onclick="dashScope='all';renderDashBody()">สะสมทั้งหมด (${histRounds.length+1} รอบ)</button></div>`;}
+function scopeSeg(){return `<div class="seg" style="margin-bottom:10px"><button class="${dashScope==='current'?'active':''}" onclick="dashScope='current';renderDashBody()">รอบนี้</button><button class="${dashScope==='all'?'active':''}" onclick="dashScope='all';ensureHistory(function(){renderDashBody();})">สะสมทั้งหมด (${histRounds.length+1} รอบ)</button></div>`;}
 function renderDashBody(){const box=document.getElementById('dashBody');
   if(dashTab==='overview'){box.innerHTML=`<div class="card"><div class="sec-title">จำนวนคนที่จะมาทาน · พนักงานระดับ 4+ (คน)<span class="cap">วัน × คาบ · รวม ${REG_EMPS.length} คน</span><button class="share-ic save-ic" onclick="shareGrid('reg','save')" title="บันทึกเป็น JPG">💾</button><button class="share-ic" onclick="shareGrid('reg','share')" title="แชร์เป็นภาพ">📤</button></div>${gridFor(REG_EMPS,MEALS)}</div><div class="card"><div class="sec-title">จำนวนคนที่จะมาทาน · พนักงานรายวัน (ระดับ 3) (คน)<span class="cap">เฉพาะเที่ยง · รวม ${DAILY_EMPS.length} คน</span><button class="share-ic save-ic" onclick="shareGrid('daily','save')" title="บันทึกเป็น JPG">💾</button><button class="share-ic" onclick="shareGrid('daily','share')" title="แชร์เป็นภาพ">📤</button></div>${gridFor(DAILY_EMPS,MEALS.filter(m=>m[0]==='lunch'))}</div><div class="card"><div class="sec-title">สถานะการมาใช้สิทธิ์ของพนักงาน ระดับ 4+<span class="cap">รวม ${REG_EMPS.length} คน</span><button class="share-ic save-ic" onclick="shareStatusImage('reg','save')" title="บันทึกเป็น JPG">💾</button><button class="share-ic" onclick="shareStatusImage('reg','share')" title="แชร์เป็นภาพ">📤</button></div>${legendHTML()}${menuDays.map((day,di)=>statusRow(thDateISO(day.dateISO).dow.slice(0,2)+' '+thDateISO(day.dateISO).short,perDayPersonG(di,REG_EMPS))).join('')}</div><div class="card"><div class="sec-title">สถานะการมาใช้สิทธิ์ของพนักงาน รายวัน - ระดับ 3<span class="cap">รวม ${DAILY_EMPS.length} คน · เฉพาะเที่ยง</span><button class="share-ic save-ic" onclick="shareStatusImage('daily','save')" title="บันทึกเป็น JPG">💾</button><button class="share-ic" onclick="shareStatusImage('daily','share')" title="แชร์เป็นภาพ">📤</button></div>${legendHTML()}${menuDays.map((day,di)=>statusRow(thDateISO(day.dateISO).dow.slice(0,2)+' '+thDateISO(day.dateISO).short,perDayPersonG(di,DAILY_EMPS))).join('')}</div>`;}
   else if(dashTab==='menu'){const rows=aggMenuScope(dashScope),max=Math.max(...rows.map(r=>r.val),1);box.innerHTML=`${scopeSeg()}<div class="card"><div class="sec-title">เมนูยอดฮิต<span class="cap">จำนวนครั้งที่ถูกเลือกทาน · สะสม</span></div>${rows.map((r,i)=>`<div class="row-item"><span class="rank ${i===0?'top':''}">${i+1}</span><div style="width:36px;height:36px;border-radius:9px;background:var(--bg);display:grid;place-items:center;font-size:20px;overflow:hidden">${r.img?`<img src="${r.img}" style="width:100%;height:100%;object-fit:cover">`:r.emoji}</div><div style="flex:1"><div style="font-weight:600;font-size:13.5px">${r.label}</div><div style="color:var(--muted);font-size:11px;margin-top:2px">${mealLabel(r.meal)}</div><div style="height:7px;background:var(--line);border-radius:5px;margin-top:4px;overflow:hidden"><div style="height:100%;width:${r.val/max*100}%;background:var(--brand);border-radius:5px"></div></div></div><div style="font-weight:800">${r.val} <span style="font-weight:500;font-size:11px;color:var(--muted)">ครั้ง</span></div></div>`).join('')||'<div class="note">ยังไม่มีข้อมูล</div>'}</div>`;}
@@ -3446,6 +3472,8 @@ function doNoRegExport(idx){const list=(idx==='all')?histRounds.slice().reverse(
   const tag=(idx==='all')?'all-rounds':String((list[0]&&list[0].startDate)||'').replace(/[^0-9\-]/g,'');
   askExport('not-registered-'+(tag||'round')+'.csv',r.lines,'รายชื่อคนไม่ลงทะเบียน · '+roundLabel(list[0])+((idx==='all')?' และรอบอื่น':''));}
 function exportNoReg(){
+  ensureHistory(function(){_exportNoRegInner();});}
+function _exportNoRegInner(){
   if(!histRounds.length){showPopup('📁','ยังไม่มีรอบที่ปิดไปแล้ว','รายงานนี้ใช้ข้อมูลของ<b>รอบที่จบไปแล้ว</b>เท่านั้น<br>รอบปัจจุบันยังไม่ปิด จึงยังไม่มีประวัติย้อนหลัง');return;}
   if(histRounds.length===1){doNoRegExport(0);return;}
   const o=document.createElement('div');o.className='modal-ov';

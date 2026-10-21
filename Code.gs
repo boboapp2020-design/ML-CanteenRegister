@@ -110,8 +110,19 @@ function _cachePutState(gen, s) {
 function doGet(e) {
   try {
     const action = (e && e.parameter && e.parameter.action) || 'state';
+    const scope = (e && e.parameter && e.parameter.scope) || 'full';
     if (action === 'state') {
       var gen = _getGen();
+      if (scope === 'slim') {
+        var slimKey = 'slim_' + gen;
+        var slimHit = _cacheGetState(slimKey);
+        if (slimHit) return ContentService.createTextOutput(slimHit).setMimeType(ContentService.MimeType.JSON);
+        var full = getState();
+        var slim = { rounds: full.rounds, startDate: full.startDate, menuPub: full.menuPub, regGen: full.regGen, regDeadline: full.regDeadline, menu: full.menu, registrations: full.registrations, checkins: full.checkins, _slim: true };
+        var ss = JSON.stringify(slim);
+        _cachePutState(slimKey, ss);
+        return ContentService.createTextOutput(ss).setMimeType(ContentService.MimeType.JSON);
+      }
       var hit = _cacheGetState(gen);
       if (hit) return ContentService.createTextOutput(hit).setMimeType(ContentService.MimeType.JSON);
       var s = JSON.stringify(getState());
@@ -301,7 +312,7 @@ function restoreRound(data) {
     }
     if (rOut.length) regSh.getRange(2, 1, rOut.length, 6).setValues(rOut);
     // ----- ตั้ง Config เป็นรอบนี้ + เผยแพร่ -----
-    saveConfig({ rounds: rounds, startDate: startDate, menuPub: 1 });
+    saveConfig({ rounds: rounds, startDate: startDate, menuPub: 1, _skipAutoClear: true });
     return { ok: true, menuRows: mOut.length, regRows: rOut.length, people: (function () { var s = {}; rOut.forEach(function (r) { s[r[0]] = 1; }); return Object.keys(s).length; })() };
   } finally {
     lock.releaseLock();
@@ -449,15 +460,23 @@ function saveConfig(data) {
     const cfgSh = sheet(SHEET_CONFIG);
     const vals = cfgSh.getDataRange().getValues();
     let foundPub = false, foundDl = false;
+    var oldStart = '';
     for (let i = 1; i < vals.length; i++) {
+      if (vals[i][0] === 'startDate') oldStart = isoD(vals[i][1]);
       if (vals[i][0] === 'rounds' && data.rounds !== undefined) cfgSh.getRange(i + 1, 2).setValue(data.rounds);
       if (vals[i][0] === 'startDate' && data.startDate !== undefined) cfgSh.getRange(i + 1, 2).setValue(data.startDate);
       if (vals[i][0] === 'menuPub') { foundPub = true; if (data.menuPub !== undefined) cfgSh.getRange(i + 1, 2).setValue(data.menuPub); }
-      // regDeadline = เวลาปิดรับลงทะเบียนจริง (ISO) ที่แอปคำนวณให้ — ใช้ตอนส่งแจ้งเตือนอัตโนมัติ
       if (vals[i][0] === 'regDeadline') { foundDl = true; if (data.regDeadline !== undefined) cfgSh.getRange(i + 1, 2).setValue(data.regDeadline); }
     }
     if (!foundPub && data.menuPub !== undefined) cfgSh.appendRow(['menuPub', data.menuPub, 'สถานะยืนยันเมนูของรอบ (1=ยืนยันแล้ว)']);
     if (!foundDl && data.regDeadline !== undefined) cfgSh.appendRow(['regDeadline', data.regDeadline, 'เวลาปิดรับลงทะเบียนจริงของรอบ (ISO) สำหรับแจ้งเตือนอัตโนมัติ']);
+    // ป้องกันลงทะเบียนค้าง: ถ้า startDate เปลี่ยน ล้างลงทะเบียนเก่าอัตโนมัติ
+    if (data.startDate !== undefined && oldStart && isoD(data.startDate) !== oldStart && !data._skipAutoClear) {
+      var regSh = sheet(SHEET_REG);
+      var lastR = regSh.getLastRow();
+      if (lastR > 1) regSh.getRange(2, 1, lastR - 1, regSh.getLastColumn()).clearContent();
+      bumpRegGen();
+    }
     return { ok: true };
   } finally {
     lock.releaseLock();
@@ -508,6 +527,7 @@ function newRound(data) {
 
     clearDataRows(menuSh);
     clearDataRows(regSh);
+    data._skipAutoClear = true;
     saveConfig(data);
     bumpRegGen();   // รอบใหม่ = รุ่นข้อมูลใหม่ ทุกเครื่องลงทะเบียนใหม่ได้
     _cleanReminderProps_();   // ล้าง key กันเตือนซ้ำของรอบเก่า กัน Script Properties ล้น
