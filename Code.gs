@@ -260,6 +260,7 @@ function doPost(e) {
     var out = null;
     if (action === 'saveConfig') out = saveConfig(data);
     else if (action === 'saveMenuDay') out = saveMenuDay(data);
+    else if (action === 'saveHistMenu') out = saveHistMenu(data);
     else if (action === 'saveRegistrationDay') out = saveRegistrationDay(data);
     else if (action === 'saveRegistration') out = saveRegistration(data);
     else if (action === 'newRound') out = newRound(data);
@@ -607,6 +608,32 @@ function saveMenuDay(data) {
     } else {
       sh.appendRow([data.dayIndex, data.dateISO, data.mealKey, itemsJson]);
     }
+    return { ok: true };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// แก้เมนูของวันที่ยังไม่ผ่านในรอบก่อน (อยู่ในประวัติเมนูแล้ว)
+// data: { roundId: "yyyy-MM-dd|N", dayIndex, dateISO, mealKey, items }
+function saveHistMenu(data) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const sh = sheet(SHEET_HMENU);
+    const vals = sh.getDataRange().getValues();
+    const json = JSON.stringify(data.items || []);
+    let hasRound = false, found = false;
+    for (let i = 1; i < vals.length; i++) {
+      if (String(vals[i][0]) !== String(data.roundId)) continue;
+      hasRound = true;
+      if (String(vals[i][1]) === String(data.dayIndex) && vals[i][3] === data.mealKey) {
+        sh.getRange(i + 1, 5).setValue(json);
+        found = true;
+      }
+    }
+    if (!hasRound) return { ok: false, error: 'round not found' };
+    if (!found) sh.appendRow([data.roundId, data.dayIndex, data.dateISO, data.mealKey, json]);
     return { ok: true };
   } finally {
     lock.releaseLock();
