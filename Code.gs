@@ -118,7 +118,7 @@ function doGet(e) {
         var slimHit = _cacheGetState(slimKey);
         if (slimHit) return ContentService.createTextOutput(slimHit).setMimeType(ContentService.MimeType.JSON);
         var full = getState();
-        var slim = { rounds: full.rounds, startDate: full.startDate, menuPub: full.menuPub, regGen: full.regGen, regDeadline: full.regDeadline, menu: full.menu, registrations: full.registrations, checkins: full.checkins, _slim: true };
+        var slim = { rounds: full.rounds, startDate: full.startDate, menuPub: full.menuPub, regGen: full.regGen, regDeadline: full.regDeadline, menu: full.menu, registrations: full.registrations, checkins: full.checkins, recent: full.history.slice(-2).map(function (h) { return { startDate: h.startDate, rounds: h.rounds, menu: h.menu, registrations: {} }; }), _slim: true };
         var ss = JSON.stringify(slim);
         _cachePutState(slimKey, ss);
         return ContentService.createTextOutput(ss).setMimeType(ContentService.MimeType.JSON);

@@ -2623,7 +2623,7 @@ function doCheckin(){const mk=currentMealWindow();
       if(dup){ciResult={status:'dup',meal:mk};}
       else{ciAdd(thNow().date,mk);apiPost('checkin',{date:thNow().date,meal:mk});try{localStorage.setItem(key,'1');}catch(e){}ciResult={status:'ok',meal:mk};}}}
   go('checkin');}
-const APP_VERSION='6.6';
+const APP_VERSION='6.7';
 function baseUrl(){return location.href.split('?')[0].split('#')[0];}
 /* เมนูวันนี้ — แสดงตามช่วงเวลา (เวลาไทย): ≤08:00 ทั้ง 3 คาบ · ≤13:00 เที่ยง+เย็น · ≤18:00 เย็น · หลัง 18:00 วันถัดไป */
 function todayMenuInfo(){const n=thNow();let meals=['breakfast','lunch','dinner'],nextDay=false;
@@ -2829,28 +2829,30 @@ function applyStateFromAPI(st){rounds=st.rounds||rounds;startDate=isoDateStr(st.
   registrations={};
   const regs=st.registrations||{};
   Object.keys(regs).forEach(code=>{registrations[code]={};Object.keys(regs[code]).forEach(di=>{registrations[code][Number(di)]=regs[code][di];});});
-  if(!st._slim){
-    histRounds=[];
-    (st.history||[]).forEach(h0=>{const h=Object.assign({},h0,{startDate:isoDateStr(h0.startDate)||h0.startDate});if(!isoDateStr(h.startDate))return;const days=[];for(let i=0;i<(h.rounds||0);i++)days.push({dateISO:ymd(addDays(h.startDate,i)),meals:{breakfast:[],lunch:[],dinner:[]}});
+  {
+    /* state แบบย่อมีแค่เมนูรอบล่าสุดที่ปิดไป (recent) — เติมเข้าประวัติ ไม่ทับรอบที่โหลดเต็มไว้แล้ว */
+    const kept=st._slim?histRounds:[];histRounds=[];
+    ((st._slim?st.recent:st.history)||[]).forEach(h0=>{const h=Object.assign({},h0,{startDate:isoDateStr(h0.startDate)||h0.startDate});if(!isoDateStr(h.startDate))return;const days=[];for(let i=0;i<(h.rounds||0);i++)days.push({dateISO:ymd(addDays(h.startDate,i)),meals:{breakfast:[],lunch:[],dinner:[]}});
       Object.keys(h.menu||{}).forEach(di=>{const d=Number(di);
         if(!days[d]){if(isFinite(d)&&d>=0&&d<400)Object.keys(h.menu[di]).forEach(mk=>{_pushX(h.startDate,d,mk,h.menu[di][mk]);});return;}
         Object.keys(h.menu[di]).forEach(mk=>{days[d].meals[mk]=h.menu[di][mk]||[];});});
       const hr={};Object.keys(h.registrations||{}).forEach(c=>{hr[c]={};Object.keys(h.registrations[c]).forEach(di=>{hr[c][Number(di)]=h.registrations[c][di];});});
       histRounds.push({startDate:h.startDate,rounds:h.rounds,menuDays:days,registrations:hr});});
-    serverFeedback=Array.isArray(st.feedback)?st.feedback:[];
-    _histLoaded=true;
+    const rk=h=>h.startDate+'|'+h.rounds,have=new Set(kept.map(rk));
+    histRounds=kept.concat(histRounds.filter(h=>!have.has(rk(h)))).sort((a,b)=>rk(a)<rk(b)?-1:1);
+    if(!st._slim){serverFeedback=Array.isArray(st.feedback)?st.feedback:[];_histLoaded=true;}
   }
   checkins={};Object.keys(st.checkins||{}).forEach(d=>{const k=isoDateStr(d);if(k)checkins[k]=st.checkins[d];});
   menuExtra=Object.keys(_xtra).sort().map(function(k){return _xtra[k];});
   _lastSyncTime=Date.now();
-  if(!st._slim)saveStateCache(st);
+  saveStateCache(st);
 }
 function afterBoot(){if(IS_CHECKIN)doCheckin();else render();}
 function boot(){
   moLoad();moFlush();
   if(apiEnabled()){
     let shown=false;
-    if(!IS_CHECKIN){const c=loadStateCache();if(c){try{applyStateFromAPI(c);shown=true;afterBoot();}catch(e){}}}
+    if(!IS_CHECKIN){const c=loadStateCache();if(c){try{const ts=_lastSyncTime;applyStateFromAPI(c);_lastSyncTime=ts;localStorage.setItem('canteen_sync_ts',String(ts));_histLoaded=false;shown=true;afterBoot();}catch(e){}}}
     apiGetState('slim').then(st=>{applyStateFromAPI(st);stateFresh=true;
         if(!shown)afterBoot();
         else if(screen==='home'||screen==='todayMenu'){if(screen==='todayMenu'&&!mvFixed)mvDi=mvDefaultDi();render();}})
