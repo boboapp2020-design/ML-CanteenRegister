@@ -2623,7 +2623,7 @@ function doCheckin(){const mk=currentMealWindow();
       if(dup){ciResult={status:'dup',meal:mk};}
       else{ciAdd(thNow().date,mk);apiPost('checkin',{date:thNow().date,meal:mk});try{localStorage.setItem(key,'1');}catch(e){}ciResult={status:'ok',meal:mk};}}}
   go('checkin');}
-const APP_VERSION='6.5';
+const APP_VERSION='6.6';
 function baseUrl(){return location.href.split('?')[0].split('#')[0];}
 /* เมนูวันนี้ — แสดงตามช่วงเวลา (เวลาไทย): ≤08:00 ทั้ง 3 คาบ · ≤13:00 เที่ยง+เย็น · ≤18:00 เย็น · หลัง 18:00 วันถัดไป */
 function todayMenuInfo(){const n=thNow();let meals=['breakfast','lunch','dinner'],nextDay=false;
@@ -3214,7 +3214,7 @@ function downloadQRPoster(){const url=ciUrl();const W=800,H=930,cv=document.crea
   shareCanvas(cv);}
 
 function renderAdminMenu(){if(selDay>=menuDays.length)selDay=0;setTimeout(moBadge,0);
- if(menuStep==='edit'&&menuPublished&&!menuEditOverride){body().innerHTML=`<div class="card" style="text-align:center;padding:28px 18px"><div style="font-size:52px">✅</div><h2 style="font-size:19px;margin:10px 0 6px;color:var(--pos)">ยืนยันเมนูรอบนี้แล้ว</h2><p style="color:var(--muted);font-size:14px;line-height:1.85;margin:0">เมนูแสดงให้พนักงานเรียบร้อยแล้ว<br>ถ้าใส่เมนูตกหล่นหรือพิมพ์ผิด กดปุ่มด้านล่างเพื่อแก้ไขได้<br><b>โดยไม่ต้องเริ่มรอบใหม่</b> (ข้อมูลการลงทะเบียนไม่หาย)</p></div><button class="btn btn-brand" onclick="menuEditOverride=true;render()">✏️ แก้ไข / เพิ่มเมนูรอบนี้</button><button class="btn btn-ghost" onclick="editOrigRounds=rounds;menuStep='editdate';render()">📅 แก้วัน/จำนวนวัน (ไม่ลบเมนู)</button><button class="btn btn-ghost" onclick="menuStep='round';render()">เริ่มจัดรอบใหม่ (ล้างเมนู) →</button><button class="btn btn-ghost" onclick="go('adminHub')">กลับเมนูผู้ดูแล</button>`;return;}
+ if(menuStep==='edit'&&menuPublished&&!menuEditOverride){body().innerHTML=`<div class="card" style="text-align:center;padding:28px 18px"><div style="font-size:52px">✅</div><h2 style="font-size:19px;margin:10px 0 6px;color:var(--pos)">ยืนยันเมนูรอบนี้แล้ว</h2><p style="color:var(--muted);font-size:14px;line-height:1.85;margin:0">เมนูแสดงให้พนักงานเรียบร้อยแล้ว<br>ถ้าใส่เมนูตกหล่นหรือพิมพ์ผิด กดปุ่มด้านล่างเพื่อแก้ไขได้<br><b>โดยไม่ต้องเริ่มรอบใหม่</b> (ข้อมูลการลงทะเบียนไม่หาย)</p></div><button class="btn btn-brand" onclick="startMenuEdit()">✏️ แก้ไข / เพิ่มเมนูรอบนี้</button><button class="btn btn-ghost" onclick="editOrigRounds=rounds;menuStep='editdate';render()">📅 แก้วัน/จำนวนวัน (ไม่ลบเมนู)</button><button class="btn btn-ghost" onclick="menuStep='round';render()">เริ่มจัดรอบใหม่ (ล้างเมนู) →</button><button class="btn btn-ghost" onclick="go('adminHub')">กลับเมนูผู้ดูแล</button>`;return;}
  if(menuStep==='round'){body().innerHTML=`<div class="hint">ขั้นที่ 1 — เลือก “รอบ” จำนวนวันที่จะเปิดลงทะเบียน (บังคับเลือกก่อน)</div><div class="card"><label class="fld">เลือกรอบ (จำนวนวัน)</label><div class="chips">${[2,3,4,5,6,7].map(n=>`<button class="${rounds===n?'active':''}" onclick="pickRound(${n})">${n} วัน</button>`).join('')}</div><div class="note" style="text-align:left;margin-top:8px">เลือกจำนวนวันก่อน จากนั้นระบบจะให้เลือก “วันแรก” แล้ววันถัด ๆ ไปจะถูกสร้างให้อัตโนมัติตามรอบ</div></div>`;return;}
  if(menuStep==='date'){body().innerHTML=`<div class="hint">ขั้นที่ 2 — เลือก “วันแรก” (รอบ ${rounds} วัน) · วันอื่นต่อให้อัตโนมัติ</div><div class="card"><label class="fld">รอบ (จำนวนวัน)</label><div class="chips">${[2,3,4,5,6,7].map(n=>`<button class="${rounds===n?'active':''}" onclick="pickRound(${n})">${n} วัน</button>`).join('')}</div><label class="fld">วันแรก</label><input class="txt" type="date" value="${startDate}" onchange="pickStart(this.value)"><div class="card" style="background:var(--brand-soft);border-color:var(--brand-l);margin-top:12px;margin-bottom:0"><div style="font-weight:700;font-size:13px;color:var(--brand);margin-bottom:6px">📅 วันที่จะเปิด (สร้างอัตโนมัติ)</div>${menuDays.map((d,i)=>{const t=thDateISO(d.dateISO);return `<div style="font-size:14px;padding:3px 0">วันที่ ${i+1}: <b>${t.dow} ${t.short}</b></div>`;}).join('')}</div></div><button class="btn btn-brand" onclick="confirmSetup()">ยืนยัน แล้วไปเพิ่มเมนู →</button>`;return;}
  if(menuStep==='editdate'){body().innerHTML=`<div class="hint">✏️ แก้จำนวนวัน / วันเริ่มของรอบ — <b>เมนูที่ใส่ไว้จะไม่หาย</b> (ระบบเลื่อนวันของเมนูให้ตามอัตโนมัติ)</div><div class="card"><label class="fld">จำนวนวัน (รอบ)</label><div class="chips">${[2,3,4,5,6,7].map(n=>`<button class="${rounds===n?'active':''}" onclick="editPickRound(${n})">${n} วัน</button>`).join('')}</div><label class="fld">วันแรก</label><input class="txt" type="date" value="${startDate}" onchange="pickStart(this.value)"><div class="card" style="background:var(--brand-soft);border-color:var(--brand-l);margin-top:12px;margin-bottom:0"><div style="font-weight:700;font-size:13px;color:var(--brand);margin-bottom:6px">📅 วันใหม่ของรอบ</div>${menuDays.map((d,i)=>{const t=thDateISO(d.dateISO);const has=MEALS.some(m=>(d.meals[m[0]]||[]).length>0);return `<div style="font-size:14px;padding:3px 0">วันที่ ${i+1}: <b>${t.dow} ${t.short}</b>${has?' <span style="color:var(--pos);font-size:12px">· มีเมนู</span>':''}</div>`;}).join('')}</div></div><button class="btn btn-brand" onclick="applyEditRound()">✓ บันทึกวันใหม่ (เก็บเมนูเดิม)</button><button class="btn btn-ghost" onclick="menuStep='edit';render()">ยกเลิก</button><div class="note" style="text-align:left">หมายเหตุ: ถ้าลดจำนวนวันลง เมนูของวันที่เกินจะถูกนำออกจากรอบ · เวลาปิดรับจะคิดใหม่ตามวันเริ่มใหม่</div>`;return;}
@@ -3236,8 +3236,9 @@ function renderAdminMenu(){if(selDay>=menuDays.length)selDay=0;setTimeout(moBadg
     <button class="btn btn-brand" style="margin-top:14px" onclick="addMenu()">ยืนยันเพิ่มเมนู</button></div>
   <div class="card"><div class="sec-title">เมนูที่บันทึกไว้</div><div id="mList"></div></div>
   ${menuEditOverride
-    ?`<button class="btn btn-brand" onclick="menuEditOverride=false;toast('บันทึกการแก้ไขเมนูแล้ว ✓');go('adminHub')">✓ เสร็จสิ้น กลับเมนูผู้ดูแล</button>
-      <div class="note">ทุกเมนูที่เพิ่ม/แก้ไข/ลบ ถูกบันทึกลงฐานข้อมูลทันที · พนักงานเห็นผลทันทีโดยไม่ต้องยืนยันซ้ำ</div>`
+    ?`<button class="btn btn-ghost" style="background:var(--brand-soft);color:var(--brand);border-color:var(--brand2)" onclick="askNotifyMenu()">🔔 แจ้งพนักงานว่าเปลี่ยนเมนู</button>
+      <button class="btn btn-brand" onclick="menuEditOverride=false;toast('บันทึกการแก้ไขเมนูแล้ว ✓');go('adminHub')">✓ เสร็จสิ้น กลับเมนูผู้ดูแล</button>
+      <div class="note">ทุกเมนูที่เพิ่ม/แก้ไข/ลบ ถูกบันทึกลงฐานข้อมูลทันที · พนักงานเห็นผลทันทีโดยไม่ต้องยืนยันซ้ำ<br>แก้คำผิดเล็กน้อยไม่ต้องกดแจ้งก็ได้</div>`
     :`<button class="btn btn-brand" onclick="publishMenu()">✅ ยืนยันเมนูของรอบนี้ (เผยแพร่ให้พนักงาน)</button>
       <div class="note">พนักงานจะเห็นเมนูและลงทะเบียนได้ <b>หลังกดยืนยัน</b> เท่านั้น · ยืนยันแล้วยังกลับมาแก้ไขทีหลังได้</div>`}`;renderMList();}
 function publishMenu(){
@@ -3335,7 +3336,19 @@ let pendingImg=null;
 let mNames=[''];
 function mNameAdd(){mNames.push('');render();}
 function mNameDel(i){if(mNames.length<=1){mNames=[''];render();return;}mNames.splice(i,1);render();}
-function prevImg(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>{pendingImg=ev.target.result;const p=document.getElementById('mPrev');p.src=pendingImg;p.classList.remove('hide');};r.readAsDataURL(f);}
+/* Google Sheet เก็บได้ไม่เกิน 50,000 ตัวอักษรต่อช่อง (1 ช่อง = เมนูทั้งคาบรวมรูป) จึงต้องย่อรูปก่อนเสมอ */
+const IMG_MAX_CHARS=15000,MEAL_MAX_CHARS=49000;
+function mealTooBig(items){return JSON.stringify(items).length>MEAL_MAX_CHARS;}
+function shrinkImg(file,cb){const url=URL.createObjectURL(file),im=new Image();
+  im.onerror=()=>{URL.revokeObjectURL(url);toast('เปิดรูปนี้ไม่ได้ กรุณาเลือกรูปอื่น');};
+  im.onload=()=>{URL.revokeObjectURL(url);let out='';
+    for(const max of [480,400,320,240,160]){const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');
+      c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));
+      const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
+      for(const q of [0.75,0.6,0.45]){out=c.toDataURL('image/jpeg',q);if(out.length<=IMG_MAX_CHARS){cb(out);return;}}}
+    cb(out);};
+  im.src=url;}
+function prevImg(e){const f=e.target.files[0];if(!f)return;shrinkImg(f,src=>{pendingImg=src;const p=document.getElementById('mPrev');if(p){p.src=src;p.classList.remove('hide');}});}
 /* ตั้ง/ยกเลิก "วันหยุด" ของวันที่เลือก — ตั้งแล้วล้างเมนูของวันนั้น นับว่าวันนี้ "ครบ" เพื่อปลดล็อกวันถัดไป */
 function toggleHoliday(){const di=selDay,d=menuDays[di];
   if(isHoliday(di)){delete d.meals.holiday;queueMenuSave(di,'holiday');toast('ยกเลิกวันหยุดแล้ว');render();return;}
@@ -3346,23 +3359,66 @@ function toggleHoliday(){const di=selDay,d=menuDays[di];
   if(di<menuDays.length-1)selDay=di+1;selMeal='breakfast';render();}
 function addMenu(){if(isHoliday(selDay)){toast('วันนี้เป็นวันหยุด — กด "ยกเลิกวันหยุด" ก่อนถ้าจะใส่เมนู');return;}const names=mNames.map(s=>(s||'').trim()).filter(Boolean);if(!names.length){toast('กรุณาใส่ชื่อเมนู');return;}
   menuDays[selDay].meals[selMeal]=menuDays[selDay].meals[selMeal]||[];
-  names.forEach((n,i)=>{menuDays[selDay].meals[selMeal].push({name:n,emoji:'🍽️',img:i===0?pendingImg:null});});
+  const added=names.map((n,i)=>({name:n,emoji:'🍽️',img:i===0?pendingImg:null}));
+  if(mealTooBig(menuDays[selDay].meals[selMeal].concat(added))){toast('รูปในคาบนี้เยอะเกินไป กรุณาลบรูปบางเมนูก่อน');return;}
+  menuDays[selDay].meals[selMeal].push(...added);
   pendingImg=null;mNames=[''];toast(names.length>1?`เพิ่ม ${names.length} เมนูแล้ว`:'เพิ่มเมนูแล้ว');
   queueMenuSave(selDay,selMeal);
   const meals=menuDays[selDay].meals;const ne=[0,1,2].find(i=>!(meals[MEALS[i][0]]||[]).length);if(ne!==undefined)selMeal=MEALS[ne][0];render();}
-function editItem(di,mk,idx){const it=menuDays[di].meals[mk][idx];const o=document.createElement('div');o.className='modal-ov';
-  o.innerHTML=`<div class="modal-bx"><div class="mi">✏️</div><div class="mt">แก้ไขชื่อเมนู</div><input class="txt" style="text-align:center;font-weight:700;margin-bottom:14px"><div style="display:flex;gap:10px"><button class="btn btn-ghost" style="margin:0;flex:1">ยกเลิก</button><button class="btn btn-brand" style="margin:0;flex:1">บันทึก</button></div></div>`;
-  const inp=o.querySelector('input'),btns=o.querySelectorAll('button');inp.value=it.name;
-  btns[0].onclick=()=>o.remove();
-  btns[1].onclick=()=>{const n=inp.value.trim();if(!n){toast('กรุณาใส่ชื่อเมนู');return;}it.name=n;
-    queueMenuSave(di,mk);
+function editItem(di,mk,idx){const it=menuDays[di].meals[mk][idx];let img=it.img||null;
+  const d=thDateISO(menuDays[di].dateISO),m=MEALS.find(x=>x[0]===mk);
+  const o=document.createElement('div');o.className='modal-ov';
+  o.innerHTML=`<div class="modal-bx" style="max-height:100%;overflow-y:auto"><div class="mt" style="margin-bottom:2px">✏️ แก้ไขเมนู</div><div class="mm" style="margin-bottom:8px">${d.dow} ${d.short} · ${m[1]}</div>
+    <label class="fld" style="text-align:left">ชื่อเมนู</label><input class="txt e-name" style="font-weight:700">
+    <label class="fld" style="text-align:left">รูปอาหาร</label><div class="e-pic"></div><input type="file" accept="image/*" class="hide e-file">
+    <div style="display:flex;gap:8px;margin:8px 0 16px"><button class="btn btn-ghost e-pick" style="margin:0;flex:1;padding:10px;font-size:13.5px"></button><button class="btn e-del" style="margin:0;flex:1;padding:10px;font-size:13.5px;background:var(--neg-l);color:var(--neg)">ลบรูป</button></div>
+    <div style="display:flex;gap:10px"><button class="btn btn-ghost e-cancel" style="margin:0;flex:1">ยกเลิก</button><button class="btn btn-brand e-save" style="margin:0;flex:1">บันทึก</button></div></div>`;
+  const q=c=>o.querySelector(c),inp=q('.e-name'),file=q('.e-file');inp.value=it.name;
+  const draw=()=>{const p=q('.e-pic');p.innerHTML='';
+    if(img){const i=document.createElement('img');i.src=img;i.style.cssText='width:100%;height:150px;object-fit:cover;border-radius:12px;display:block';p.appendChild(i);}
+    else p.innerHTML='<div class="note" style="margin:0;padding:18px 0;background:var(--bg);border-radius:12px">ไม่มีรูป</div>';
+    q('.e-pick').textContent=img?'เปลี่ยนรูป':'เพิ่มรูป';q('.e-del').style.display=img?'':'none';};
+  draw();
+  q('.e-pick').onclick=()=>file.click();
+  file.onchange=()=>{const f=file.files[0];file.value='';if(f)shrinkImg(f,src=>{img=src;draw();});};
+  q('.e-del').onclick=()=>{img=null;draw();};
+  q('.e-cancel').onclick=()=>o.remove();
+  q('.e-save').onclick=()=>{const n=inp.value.trim();if(!n){toast('กรุณาใส่ชื่อเมนู');return;}
+    const items=menuDays[di].meals[mk],next=items.slice();next[idx]=Object.assign({},items[idx],{name:n,img:img});
+    if(mealTooBig(next)){toast('รูปในคาบนี้เยอะเกินไป กรุณาลบรูปบางเมนูก่อน');return;}
+    menuDays[di].meals[mk]=next;queueMenuSave(di,mk);
     o.remove();toast('แก้ไขแล้ว ✓');render();};
-  inp.onkeydown=e=>{if(e.key==='Enter')btns[1].onclick();};
-  document.querySelector('.screen').appendChild(o);setTimeout(()=>{inp.focus();inp.select();},60);}
+  inp.onkeydown=e=>{if(e.key==='Enter')q('.e-save').onclick();};
+  document.querySelector('.screen').appendChild(o);}
+/* จำชื่อเมนูตอนเริ่มแก้ไว้เทียบ เพื่อเขียนข้อความแจ้งเตือนว่า "อะไรเปลี่ยนเป็นอะไร" */
+let menuEditSnap={};
+function mealNames(di,mk){return ((menuDays[di]&&menuDays[di].meals[mk])||[]).map(x=>x.name).join(' / ');}
+function takeMenuSnap(){menuEditSnap={};menuDays.forEach((d,di)=>MEALS.map(m=>m[0]).concat('holiday').forEach(mk=>{menuEditSnap[di+'|'+mk]=mealNames(di,mk);}));}
+function startMenuEdit(){takeMenuSnap();menuEditOverride=true;render();}
+function menuChangeLines(){const out=[],today=ymd(new Date());
+  menuDays.forEach((d,di)=>{if(d.dateISO<today)return;const t=thDateISO(d.dateISO),day=t.dow+' '+t.short;
+    if(isHoliday(di)){if(!menuEditSnap[di+'|holiday'])out.push(day+': งดบริการ (วันหยุด)');return;}
+    MEALS.forEach(m=>{const a=menuEditSnap[di+'|'+m[0]]||'',b=mealNames(di,m[0]);if(a===b)return;
+      out.push(day+' '+m[1]+': '+(a?a+' → ':'')+(b||'ยกเลิกเมนู'));});});
+  return out;}
+function askNotifyMenu(){const lines=menuChangeLines();
+  if(!lines.length){showPopup('🔔','ยังไม่มีเมนูที่เปลี่ยน','ไม่พบชื่อเมนูที่ต่างจากเดิม<br>ตั้งแต่วันนี้เป็นต้นไป');return;}
+  const heading='🍽️ โรงครัวเปลี่ยนเมนู',content=lines.slice(0,4).join('\n')+(lines.length>4?'\nและอีก '+(lines.length-4)+' รายการ':'');
+  const o=document.createElement('div');o.className='modal-ov';
+  o.innerHTML=`<div class="modal-bx" style="max-height:100%;overflow-y:auto"><div class="mi">🔔</div><div class="mt">ส่งแจ้งเตือนเปลี่ยนเมนู?</div><div style="background:var(--bg);border-radius:12px;padding:12px;text-align:left;margin:10px 0;font-size:13.5px;line-height:1.6"><b>${heading}</b><div style="white-space:pre-line;color:var(--ink2)">${escHtml(content)}</div></div><div class="mm">ส่งถึงทุกคนที่เปิดการแจ้งเตือนไว้</div><div style="display:flex;gap:10px"><button class="btn btn-ghost" style="margin:0;flex:1">ยกเลิก</button><button class="btn btn-brand" style="margin:0;flex:1">ส่งเลย</button></div></div>`;
+  const btns=o.querySelectorAll('button');btns[0].onclick=()=>o.remove();
+  btns[1].onclick=()=>{o.remove();toast('กำลังส่งแจ้งเตือน...');
+    /* รอให้เมนูใหม่ถึงเซิร์ฟเวอร์ก่อน ไม่งั้นพนักงานกดเข้ามาจะยังเห็นเมนูเก่า */
+    whenOutboxEmpty(()=>{
+      if(moCount()>0){showPopup('⚠️','ยังไม่ได้ส่งแจ้งเตือน','เมนูยังบันทึกขึ้นเซิร์ฟเวอร์ไม่ครบ<br>รอสถานะขึ้น ✓ แล้วกดแจ้งอีกครั้ง');return;}
+      apiPost('pushNotify',{heading:heading,content:content,url:baseUrl()}).then(res=>{
+        if(res&&res.ok){takeMenuSnap();toast('แจ้งพนักงานแล้ว ✓');}
+        else showPopup('⚠️','ส่งแจ้งเตือนไม่สำเร็จ','เมนูใหม่บันทึกแล้ว แต่แจ้งเตือนยังไม่ถูกส่ง<br>กรุณาลองกดแจ้งอีกครั้ง');});});};
+  document.querySelector('.screen').appendChild(o);}
 function delItem(di,mk,idx){menuDays[di].meals[mk].splice(idx,1);
   queueMenuSave(di,mk);
   render();}
-function renderMList(){document.getElementById('mList').innerHTML=menuDays.map((dd,di)=>{const d=thDateISO(dd.dateISO);const meals=MEALS.filter(m=>(dd.meals[m[0]]||[]).length).map(m=>dd.meals[m[0]].map((x,idx)=>`<div class="menu-manage"><div class="em" ${x.img?`onclick="openLightbox(menuDays[${di}].meals['${m[0]}'][${idx}].img)"`:''}>${x.img?`<img src="${x.img}">`:x.emoji}</div><div style="flex:1"><div style="font-weight:600">${x.name}</div><div style="color:var(--muted);font-size:12.5px">${m[2]} ${m[1]}${x.img?' · 📷 มีรูป (กดดู)':''}</div></div><button class="del" style="background:var(--info-l);color:var(--info);margin-right:6px" onclick="editItem(${di},'${m[0]}',${idx})">✏️</button><button class="del" onclick="delItem(${di},'${m[0]}',${idx})">🗑</button></div>`).join('')).join('');return `<div style="margin-bottom:6px"><div style="font-weight:700;font-size:13px;color:var(--info);margin:8px 2px">${d.dow} ${d.short}</div>${meals||(isHoliday(di)?'<div class="note" style="text-align:left;padding:4px">🏖️ วันหยุด — ข้าม ไม่ใส่เมนู</div>':'<div class="note" style="text-align:left;padding:4px">— ยังไม่มีเมนู —</div>')}</div>`;}).join('');}
+function renderMList(){document.getElementById('mList').innerHTML=menuDays.map((dd,di)=>{const d=thDateISO(dd.dateISO);const meals=MEALS.filter(m=>(dd.meals[m[0]]||[]).length).map(m=>dd.meals[m[0]].map((x,idx)=>`<div class="menu-manage"><div class="em" ${x.img?`onclick="openLightbox(menuDays[${di}].meals['${m[0]}'][${idx}].img)"`:''}>${x.img?`<img src="${x.img}">`:x.emoji}</div><div style="flex:1"><div style="font-weight:600">${x.name}</div><div style="color:var(--muted);font-size:12.5px">${m[2]} ${m[1]}${x.img?' · 📷 มีรูป (กดดู)':''}</div></div><button class="del" style="background:var(--info-l);color:var(--info);margin-right:6px" onclick="editItem(${di},'${m[0]}',${idx})">✏️</button><button class="del" onclick="delItem(${di},'${m[0]}',${idx})">🗑</button></div>`).join('')).join('');return `<div style="margin-bottom:6px"><div style="font-weight:700;font-size:13px;color:var(--info);margin:8px 2px">${dd.dateISO===ymd(new Date())?'วันนี้ · ':''}${d.dow} ${d.short}</div>${meals||(isHoliday(di)?'<div class="note" style="text-align:left;padding:4px">🏖️ วันหยุด — ข้าม ไม่ใส่เมนู</div>':'<div class="note" style="text-align:left;padding:4px">— ยังไม่มีเมนู —</div>')}</div>`;}).join('');}
 
 function aggMeal(){const c={breakfast:0,lunch:0,dinner:0};Object.values(registrations).forEach(days=>Object.values(days).forEach(r=>MEALS.forEach(m=>{if(r[m[0]])c[m[0]]++;})));return c;}
 function aggDay(){return menuDays.map((day,di)=>{let n=0;Object.values(registrations).forEach(days=>{const r=days[di];if(r)MEALS.forEach(m=>{if(r[m[0]])n++;});});return{label:thDateISO(day.dateISO).dow.slice(0,2)+' '+thDateISO(day.dateISO).short,val:n};});}
