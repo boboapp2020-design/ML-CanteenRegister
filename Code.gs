@@ -926,10 +926,18 @@ function gameRows_(sh, game) {
   }
   return out;
 }
+// กติกา: ต้องลงทะเบียนอาหารรอบปัจจุบันก่อนถึงเล่นเกมได้ (ยังไม่ประกาศเมนู = ยังลงทะเบียนไม่ได้ จึงไม่กัน)
+function gameAllowed_(code) {
+  if (String(_cfgMap_().menuPub) === '0') return true;
+  var sh = sheet(SHEET_REG), n = sh.getLastRow();
+  if (n < 2) return false;
+  return sh.getRange(2, 1, n - 1, 1).getValues().some(function (r) { return String(r[0]) === code; });
+}
 function gameSync(data) {
   var game = String(data.game || ''), code = String(data.code || '');
   if (GAME_IDS.indexOf(game) < 0) return { ok: false, error: 'unknown game' };
   if (!/^\d{1,8}$/.test(code)) return { ok: false, error: 'bad code' };
+  if (!gameAllowed_(code)) return { ok: false, error: 'noreg' };
   var month = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM');
   var sent = String(data.month || '') === month;   // คะแนนที่ค้างมาจากเดือนก่อนไม่นับ
   var best = gameArr_(sent ? data.best : [], GAME_MAX), star = gameArr_(sent ? data.star : [], 3);

@@ -114,6 +114,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 .hh{font-size:19px;margin:14px 0 9px}.rwd h3{font-size:15px;margin:12px 0 6px}.rwd{background:#fff4d6;border:2px dashed #e0a100;border-radius:18px;padding:0 12px 12px;margin:20px 0 14px}
 .g-kitchen{--g:#c2410c;--t:#fff3ea}.g-puzzle{--g:#6d28d9;--t:#f5f0ff}.g-somtam{--g:#15803d;--t:#ecfaf0}
 .lv.big2{border:3px solid var(--g);background:var(--t);margin-bottom:11px;box-shadow:0 3px 0 var(--g)}.lv.big2:active{transform:translateY(3px);box-shadow:none}.big2 .go{background:var(--g);color:#fff;font-weight:800;font-size:15px;border-radius:12px;padding:10px 11px;white-space:nowrap}
+.kc.vip{border-color:var(--gold);background:#fff9e0}.kv{background:var(--gold);color:#3b2500;font-size:12px;font-weight:800;border-radius:8px;padding:0 7px}.ks.k5{grid-template-columns:repeat(5,1fr)}.ks.k5 button{font-size:11.5px}.ks.k5 img{width:36px;height:36px}
 .big2{padding:14px 12px}.big2 .e{width:62px}.big2 b{font-size:18px}.big2 .mute,.big2 .sc{display:block}.big2 .sc{color:var(--g);font-weight:700;font-size:14px;margin-top:2px}
 .scr{padding-bottom:84px!important}.scr .bub{background:#fff;border:1px solid var(--line)}.scr .bub::before{border-right-color:#fff}
 @media (prefers-reduced-motion:reduce){.chef img,.pot,.drop,.sw span{animation:none!important}}
@@ -148,7 +149,7 @@ const LV=[
 const IM={};Object.keys(ART).forEach(k=>{IM[k]=new Image();IM[k].src=ART[k][1];IM[k].onload=()=>{SP={};if(Z)Z.dirty=0;if(G&&!G.on)draw();};});
 const pic=(k,z)=>'<img src="'+ART[k][1]+'" alt="'+ART[k][0]+'" width="'+z+'" height="'+z+'">';
 const FOOD=[...new Set(LV.flatMap(l=>Object.keys(l.need)))],JUNK=['shoe','socks','nut','bomb'],KEY='canteen_game_v1';
-const GM={kitchen:['รับวัตถุดิบ','ลากหม้อรับของที่หล่นให้ครบเมนู','chicken'],puzzle:['ครัวระเบิด','100 ด่าน ยากขึ้นเรื่อย ๆ เรียง 3 ชิ้นให้ระเบิด','bomb'],somtam:['ร้านส้มตำเชฟมิตร','50 ด่าน ทำตามออเดอร์ให้ทันลูกค้า','papaya']},
+const GM={kitchen:['รับวัตถุดิบ','ลากหม้อรับของที่หล่นให้ครบเมนู','chicken'],puzzle:['ครัวระเบิด','100 ด่าน ยากขึ้นเรื่อย ๆ เรียง 3 ชิ้นให้ระเบิด','bomb'],somtam:['ร้านส้มตำเชฟมิตร','100 ด่าน ทำตามออเดอร์ให้ทันลูกค้า','papaya']},
  API='https://script.google.com/macros/s/AKfycbzFXgTliQIklmbnypdoAQTJ4q_NTRqjhAQKZvK6fwqbzOChR3a_POURzGhPRqxlBK9T/exec';
 const $=id=>document.getElementById(id);
 let db={mute:false,p:{},tut:{}},ME=null,GAME='kitchen';
@@ -170,7 +171,7 @@ const boards={};let sync='',busy=false,again=false,view='';
 function push(){if(!ME)return;if(busy){again=true;return;}busy=true;sync='wait';const p=season(),me=ME,gm=GAME;
   const ct=window.AbortController?new AbortController():null,to=ct&&setTimeout(()=>ct.abort(),25000);
   fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},signal:ct?ct.signal:undefined,body:JSON.stringify({action:'gameSync',game:gm,code:me.code,name:me.name,unit:me.unit,month:p.month,best:p.best,star:p.star,open:p.open||0})})
-   .then(x=>x.json()).then(x=>{if(!x.ok)throw Error(x.error);
+   .then(x=>x.json()).then(x=>{if(x.error==='noreg'){try{localStorage.removeItem('canteen_game_me');}catch(e){}exit('?game=1&noreg=1');}if(!x.ok)throw Error(x.error);
      if(p.month!==x.month){p.month=x.month;p.best=[];p.star=[];}
      x.best.forEach((v,i)=>{p.best[i]=Math.max(p.best[i]||0,v);p.star[i]=Math.max(p.star[i]||0,x.star[i]);});p.open=Math.max(p.open||0,x.open);
      boards[gm]=x.board;if(x.all)boards.all=x.all;sync='ok';save();})
@@ -190,7 +191,7 @@ function home(keep){if(!ME||!ME.code)return exit('?game=1');const p=season(),op=
   $('bR').onclick=()=>{RT=GAME;RF=false;rank();push();};$('bT').onclick=()=>guide();$('bX').onclick=()=>history.back();
   if(!keep&&nx>9){const e=document.querySelector('.gl.next');if(e)e.scrollIntoView({block:'center'});}
   document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>(GAME==='puzzle'?pzStart:GAME==='somtam'?skStart:start)(+b.dataset.l));}
-const SKZ=["เปิดร้านวันแรก","พริกกี่เม็ด","สั่งเพิ่ม","จำสูตรให้ได้","ร้านแตก"],ZONE=['เริ่มเข้าครัว','น้ำแข็งเกาะ','ลังไม้ขวางทาง','น้ำแข็งกับลัง','น้ำแข็งหนา','ลังเหล็ก','ครัวแน่น','มือไม่ว่าง','ครัวเดือด','หัวหน้าเชฟ'];
+const SKZ=['เปิดร้านวันแรก','พริกกี่เม็ด','สั่งเพิ่ม','จำสูตรให้ได้','ร้านแตก','ครัวทะเล','ตำสารพัด','ลูกค้าใจร้อน','ครัวไฟลุก','เซียนส้มตำ'],ZONE=['เริ่มเข้าครัว','น้ำแข็งเกาะ','ลังไม้ขวางทาง','น้ำแข็งกับลัง','น้ำแข็งหนา','ลังเหล็ก','ครัวแน่น','มือไม่ว่าง','ครัวเดือด','หัวหน้าเชฟ'];
 function lvGrid(L,p,op,nx){let h='';for(let z=0;z*10<L.length;z++){h+='<h2>ด่าน '+(z*10+1)+'–'+(z*10+10)+' '+(GAME==='somtam'?SKZ:ZONE)[z]+'</h2><div class="gr">';for(let i=z*10;i<z*10+10;i++){const lock=i>op,n=p.star[i]||0;h+='<button class="gl '+(lock?'lock':i===nx?'next':'')+(i%10===9?' hard':'')+'" data-l="'+i+'" '+(lock?'disabled':'')+' aria-label="ด่าน '+(i+1)+' '+L[i].n+(lock?' ยังล็อก':' '+n+' ดาว')+'"><b>'+(i+1)+'</b>'+(lock?'🔒':'<span class="st">'+'★'.repeat(n)+'<i>'+'★'.repeat(3-n)+'</i></span>')+'</button>';}h+='</div>';}return h;}
 /* หน้ารวมเกม: เพิ่มเกมใหม่ที่ GM */
 function hub(keep){if(!ME||!ME.code)return exit('?game=1');show(false,keep);view='hub';const was=GAME;
@@ -283,7 +284,7 @@ function finish(win,why){G.end=true;G.on=false;cancelAnimationFrame(raf);hud();d
 function endBox(win,L,i,s,st,detail,why,again){const p=season(),l=L[i];let h;
   musicOff();$('chr').innerHTML='';
   if(win){const old=p.best[i]||0,oldStar=p.star[i]||0;p.best[i]=Math.max(old,s);p.star[i]=Math.max(p.star[i]||0,st);p.open=Math.max(p.open||0,i+1);track(s,st);let got='';if(st===3&&oldStar<3)got=give(1);save();push();snd('win');
-    h='<h1>'+l.n+' เสร็จแล้ว</h1><div class="sta" aria-label="'+st+' ดาว"><i>★</i><i>★</i><i>★</i></div><div class="big" id="oS">'+s.toLocaleString()+' แต้ม</div><p class="mute">'+detail+'</p>'+say(s>old&&old?'ทำลายสถิติเดิม '+old.toLocaleString()+' ได้แล้ว':['ผ่านแล้ว ลองอีกทีน่าจะได้ดาวเพิ่ม','ดีมาก อีกนิดเดียวได้ 3 ดาว','เยี่ยมมาก ฝีมือระดับหัวหน้าเชฟ'][st-1])+(got?'<p class="rew">3 ดาวครั้งแรก ได้ '+got+'</p>':'')+'<p>แต้มสะสม <b>'+total(p).toLocaleString()+'</b></p>'+(i+1<L.length?'<button class="btn" id="oN">ด่านต่อไป</button>':'<p><b>ผ่านครบทุกด่านแล้ว</b></p>')+'<button class="btn alt" id="oG">เล่นด่านนี้อีกครั้ง</button>';}
+    h='<h1>'+(l.n2?'ผ่านด่าน '+(i+1):l.n+' เสร็จแล้ว')+'</h1><div class="sta" aria-label="'+st+' ดาว"><i>★</i><i>★</i><i>★</i></div><div class="big" id="oS">'+s.toLocaleString()+' แต้ม</div><p class="mute">'+detail+'</p>'+say(s>old&&old?'ทำลายสถิติเดิม '+old.toLocaleString()+' ได้แล้ว':['ผ่านแล้ว ลองอีกทีน่าจะได้ดาวเพิ่ม','ดีมาก อีกนิดเดียวได้ 3 ดาว','เยี่ยมมาก ฝีมือระดับหัวหน้าเชฟ'][st-1])+(got?'<p class="rew">3 ดาวครั้งแรก ได้ '+got+'</p>':'')+'<p>แต้มสะสม <b>'+total(p).toLocaleString()+'</b></p>'+(i+1<L.length?'<button class="btn" id="oN">ด่านต่อไป</button>':'<p><b>ผ่านครบทุกด่านแล้ว</b></p>')+'<button class="btn alt" id="oG">เล่นด่านนี้อีกครั้ง</button>';}
   else{snd('lose');h='<h1>'+why+'</h1>'+say('ไม่เป็นไร ลองใหม่ได้เลย คะแนนเก่าไม่หาย')+'<button class="btn" id="oG">ลองอีกครั้ง</button>';}
   $('ov').classList.remove('hide');$('ov').innerHTML='<div class="box">'+h+'<button class="btn alt" id="oH">กลับหน้าด่าน</button></div>';
   $('oG').onclick=()=>again(i);$('oH').onclick=quit;if($('oN'))$('oN').onclick=()=>again(i+1);if(win)starShow(st,s);}
@@ -322,6 +323,7 @@ puzzle:[
  ['ครบแล้วแตะที่ลูกค้าเพื่อเสิร์ฟ ยิ่งเร็วยิ่งได้แต้มเยอะ เสิร์ฟถูกติดกันแต้มคูณถึง ×4','<div class="fl"><span style="font-size:58px">👨🏽</span><span style="font-size:34px">👆</span></div>'],
  ['ใส่ผิดไม่เป็นไร แตะของในครกเพื่อเอาออก หรือกดเททิ้งแล้วทำใหม่','<div class="fl">'+tile('garlic')+'<b class="big">✕</b></div>'],
  ['อ่านคำสั่งพิเศษด้วย เช่น พริก 3 เม็ด หรือ ไม่ใส่มะเขือเทศ','<div class="fl">'+tile('chili')+tile('chili')+tile('chili')+'</div>'],
+ ['ลูกค้า 👑 VIP ให้แต้ม ×3 แต่ใจร้อนกว่าคนอื่น รีบทำให้ก่อน','<div class="fl"><span class="kv" style="font-size:18px">👑 VIP แต้ม ×3</span></div>'],
  ['แถบใต้ลูกค้าคือความอดทน ถ้าหมด ลูกค้าเดินหนีและเสียหัวใจ ครบ 3 ดวงต้องเริ่มใหม่','<div style="font-size:34px">❤️❤️💔</div>']]};
 const tutSeen=()=>(db.tut||{})[GAME];
 function guide(){const S=GUIDE[GAME];let i=0;const el=$('gd');el.classList.remove('hide');
@@ -650,7 +652,7 @@ function kDraw(F){if(G.fever>0){cx.fillStyle='rgba(255,'+(120+Math.sin(G.fever*1
   const t=[];if(G.mag>0)t.push('🧲 '+Math.ceil(G.mag));if(G.shd)t.push('🛡️ ×'+G.shd);if(G.combo>3)t.push('ติดกัน '+G.combo);if(t.length){cx.font='800 17px "Noto Sans Thai","Leelawadee UI",sans-serif';cx.fillStyle='#062F6E';cx.textAlign='left';cx.fillText(t.join('   '),12,18);}}
 const kFace=o=>o.k==='pow'?spr('pw'+o.e,54,54,g=>{const r=g.createRadialGradient(27,27,6,27,27,27);r.addColorStop(0,'#fff');r.addColorStop(.72,'#fff3b0');r.addColorStop(1,'rgba(245,163,0,.0)');g.fillStyle=r;g.fillRect(0,0,54,54);g.font='30px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(POW[o.e],27,29);}):food(o.e,54);
 /* ---------- เกม 3: ร้านส้มตำเชฟมิตร ---------- */
-const SKD={lao:['ตำลาว','papaya chili lime plara tomato'],thai:['ตำไทย','papaya chili lime garlic tomato'],egg:['ตำไข่เค็ม','papaya chili lime egg'],sua:['ตำซั่ว','papaya chili plara cabbage tomato'],saus:['ตำไส้กรอก','papaya chili lime sausage'],fish:['ตำปลา','papaya chili lime fish garlic'],bam:['ซุปหน่อไม้','bamboo plara flakes mint'],laab:['ลาบหมู','mince flakes lime mint shallot'],jee:['ข้าวจี่','sticky egg salt']};
+const SKD={lao:['ตำลาว','papaya chili lime plara tomato'],thai:['ตำไทย','papaya chili lime peanut tomato'],egg:['ตำไข่เค็ม','papaya chili lime egg'],sua:['ตำซั่ว','papaya chili plara cabbage tomato'],saus:['ตำไส้กรอก','papaya chili lime sausage'],fish:['ตำปลา','papaya chili lime fish garlic'],bam:['ซุปหน่อไม้','bamboo plara flakes mint'],laab:['ลาบหมู','mince flakes lime mint shallot'],jee:['ข้าวจี่','sticky egg salt'],kung:['ตำกุ้งสด','papaya chili lime prawn garlic'],puu:['ตำปูปลาร้า','papaya chili lime plara crab'],taeng:['ตำแตง','cucumber chili lime plara tomato'],thua:['ตำถั่ว','bean chili lime plara tomato'],corn:['ตำข้าวโพด','corn chili lime carrot egg'],mam:['ตำมะม่วง','mango chili lime shallot peanut'],nam:['น้ำตกเนื้อ','beef flakes lime mint shallot'],muek:['ยำปลาหมึก','squid chili lime shallot coriander'],het:['แกงเห็ด','mushroom basil plara chili'],ped:['ลาบเป็ด','duck flakes lime mint shallot']};
 const SKF=['👩🏽','👨🏽','👵🏽','👷🏽','👧🏽','👴🏽','👮🏽','👦🏽','🧕🏽','👨🏽‍🌾'];
 let Q=null;
 const skR=n=>Math.random()*n|0;
@@ -662,74 +664,124 @@ function skOrder(l){const d=SKD[l.d[skR(l.d.length)]];let it=d[1].split(' ');con
 const skKey=a=>a.slice().sort().join();
 function skNew(i,l){return{i,l,c:Array(l.sl).fill(null),pot:[],hp:3,s:0,combo:0,left:l.n,done:0,next:.4,on:false,end:false};}
 function skStep(q,dt){const l=q.l;q.next-=dt;
-  if(q.left>0&&q.next<=0){const f=q.c.map((c,i)=>c?-1:i).filter(i=>i>=0);if(f.length){const i=f[skR(f.length)];q.c[i]={o:skOrder(l),p:1,see:l.mem||1e9,f:SKF[skR(SKF.length)]};q.left--;q.next=l.gap;skFx(q,'in',i);}}
-  q.c.forEach((c,i)=>{if(!c)return;c.p-=dt/l.pat;if(c.see>0&&(c.see-=dt)<=0)skFx(q,'hide',i);if(c.p<=0){q.c[i]=null;q.hp--;q.combo=0;q.done++;q.next=Math.min(q.next,1);skFx(q,'leave',i);}});
+  if(q.left>0&&q.next<=0){const f=q.c.map((c,i)=>c?-1:i).filter(i=>i>=0);if(f.length){const i=f[skR(f.length)];q.c[i]={o:skOrder(l),p:1,see:l.mem||1e9,f:SKF[skR(SKF.length)],vip:!!l.vip&&Math.random()<.14};q.left--;q.next=l.gap;skFx(q,'in',i);}}
+  q.c.forEach((c,i)=>{if(!c)return;c.p-=dt/(l.pat*(c.vip?.85:1));if(c.see>0&&(c.see-=dt)<=0)skFx(q,'hide',i);if(c.p<=0){q.c[i]=null;q.hp--;q.combo=0;q.done++;q.next=Math.min(q.next,1);skFx(q,'leave',i);}});
   if(!q.end&&(q.hp<=0||q.done>=l.n)){q.end=true;skFx(q,'end');}}
 function skServe(q,i){const c=q.c[i];if(!c||q.end)return'';
   if(!q.pot.length){if(c.see<=0){c.see=q.l.mem;c.p-=.08;skFx(q,'peek',i);return'peek';}skFx(q,'empty',i);return'empty';}
   if(skKey(q.pot)!==skKey(c.o.it)){q.combo=0;c.p-=.15;skFx(q,'bad',i);return'bad';}
-  q.combo++;const m=Math.min(4,1+Math.floor((q.combo-1)/3)),pt=Math.round((c.o.it.length*10+c.p*50)*m);q.s+=pt;q.pot=[];q.c[i]=null;q.done++;if(q.c.every(x=>!x))q.next=Math.min(q.next,.7);skFx(q,'ok',i,(m>1?'×'+m+' ':'')+'+'+pt);return'ok';}
+  q.combo++;const m=Math.min(4,1+Math.floor((q.combo-1)/3)),pt=Math.round((c.o.it.length*10+c.p*50)*m*(c.vip?3:1));q.s+=pt;q.pot=[];q.c[i]=null;q.done++;if(q.c.every(x=>!x))q.next=Math.min(q.next,.7);skFx(q,'ok',i,(m>1?'×'+m+' ':'')+'+'+pt);return'ok';}
 const SK=[
  {"n":5,"e":"papaya","d":["lao"],"sl":1,"n2":"เปิดร้านวันแรก","tip":"วันนี้มีแค่ตำลาว ดูรูปในออเดอร์ แล้วแตะของให้ครบ","pat":24,"gap":1.2},
  {"n":5,"e":"papaya","d":["lao","thai"],"sl":1,"n2":"เปิดร้านวันแรก","pat":11.1,"gap":1.2},
  {"n":5,"e":"egg","d":["lao","thai","egg"],"sl":1,"n2":"เปิดร้านวันแรก","pat":11,"gap":1.2},
  {"n":5,"e":"papaya","d":["thai","egg","jee"],"sl":2,"n2":"เปิดร้านวันแรก","pat":12,"gap":2},
- {"n":6,"e":"papaya","d":["lao","sua","egg"],"sl":2,"n2":"เปิดร้านวันแรก","pat":13.5,"gap":2},
- {"n":6,"e":"sausage","d":["lao","thai","saus"],"sl":2,"n2":"เปิดร้านวันแรก","no":1,"pat":12.4,"gap":2},
- {"n":6,"e":"papaya","d":["sua","saus","jee"],"sl":2,"n2":"เปิดร้านวันแรก","no":1,"pat":11.5,"gap":2},
- {"n":6,"e":"fish","d":["thai","fish","egg"],"sl":2,"n2":"เปิดร้านวันแรก","no":1,"pat":12.4,"gap":2},
- {"n":6,"e":"sticky","d":["lao","bam","jee"],"sl":2,"n2":"เปิดร้านวันแรก","no":1,"pat":11.3,"gap":2},
- {"n":8,"e":"papaya","d":["lao","thai","egg","bam"],"sl":2,"n2":"ลูกค้าเหมาร้าน","no":1,"pat":12.1,"gap":2},
- {"n":7,"e":"papaya","d":["lao","thai","egg"],"sl":2,"n2":"พริกกี่เม็ด","hot":1,"tip":"ดูจำนวนพริกให้ดี บางคนกิน 3 เม็ด บางคนไม่ใส่เลย","pat":15.3,"gap":2},
- {"n":7,"e":"papaya","d":["sua","thai","jee"],"sl":2,"n2":"พริกกี่เม็ด","hot":1,"pat":14.6,"gap":2},
- {"n":7,"e":"sausage","d":["fish","lao","saus"],"sl":2,"n2":"พริกกี่เม็ด","hot":1,"pat":15.1,"gap":2},
- {"n":7,"e":"mince","d":["laab","lao","jee"],"sl":2,"n2":"พริกกี่เม็ด","hot":1,"no":1,"pat":12.6,"gap":2},
- {"n":7,"e":"mince","d":["bam","laab","thai"],"sl":2,"n2":"พริกกี่เม็ด","hot":1,"no":1,"pat":13,"gap":2},
- {"n":7,"e":"papaya","d":["egg","fish","sua"],"sl":2,"n2":"พริกกี่เม็ด","hot":1,"no":1,"pat":14.3,"gap":2},
- {"n":8,"e":"bamboo","d":["lao","thai","bam","jee"],"sl":2,"n2":"พริกกี่เม็ด","hot":1,"no":1,"pat":13.2,"gap":2},
- {"n":8,"e":"sausage","d":["laab","saus","lao"],"sl":2,"n2":"พริกกี่เม็ด","hot":1,"no":1,"pat":13.7,"gap":2},
- {"n":8,"e":"egg","d":["fish","laab","egg"],"sl":2,"n2":"พริกกี่เม็ด","hot":1,"no":1,"pat":13.8,"gap":2},
- {"n":10,"e":"papaya","d":["lao","thai","sua","bam"],"sl":2,"n2":"ลูกค้าเหมาร้าน","hot":1,"no":1,"pat":14.3,"gap":2},
- {"n":8,"e":"mince","d":["laab","lao","jee"],"sl":3,"n2":"สั่งเพิ่ม","hot":1,"no":1,"ex":1,"tip":"ลูกค้าเริ่มสั่งข้าวเหนียวกับไก่เพิ่ม และมาพร้อมกัน 3 คน","pat":19,"gap":2},
- {"n":8,"e":"mince","d":["bam","laab","thai"],"sl":3,"n2":"สั่งเพิ่ม","hot":1,"no":1,"ex":1,"pat":20.1,"gap":2},
- {"n":9,"e":"papaya","d":["egg","fish","sua"],"sl":3,"n2":"สั่งเพิ่ม","hot":1,"no":1,"ex":1,"pat":20.5,"gap":4.7},
- {"n":9,"e":"sticky","d":["lao","thai","bam","jee"],"sl":3,"n2":"สั่งเพิ่ม","hot":1,"no":1,"ex":1,"pat":19.7,"gap":2},
- {"n":9,"e":"sausage","d":["laab","saus","lao"],"sl":3,"n2":"สั่งเพิ่ม","hot":1,"no":1,"ex":1,"pat":20.4,"gap":3.8},
- {"n":9,"e":"egg","d":["fish","laab","egg"],"sl":3,"n2":"สั่งเพิ่ม","hot":1,"no":1,"ex":1,"pat":20.3,"gap":3.9},
- {"n":9,"e":"papaya","d":["lao","thai","sua","bam"],"sl":3,"n2":"สั่งเพิ่ม","hot":1,"no":1,"ex":1,"pat":20.1,"gap":4.4},
- {"n":9,"e":"papaya","d":["lao","thai","egg"],"sl":3,"n2":"สั่งเพิ่ม","hot":1,"no":1,"ex":1,"pat":19.6,"gap":4.9},
- {"n":9,"e":"sticky","d":["sua","thai","jee"],"sl":3,"n2":"สั่งเพิ่ม","hot":1,"no":1,"ex":1,"pat":19.7,"gap":2.6},
- {"n":12,"e":"fish","d":["fish","lao","saus"],"sl":3,"n2":"ลูกค้าเหมาร้าน","hot":1,"no":1,"ex":1,"pat":19.5,"gap":5.7},
- {"n":10,"e":"papaya","d":["lao","thai","bam","jee"],"sl":3,"n2":"จำสูตรให้ได้","hot":1,"no":1,"ex":1,"mem":6,"tip":"รูปวัตถุดิบจะหายไป จำสูตรให้ได้ ถ้าลืม เทครกให้ว่างแล้วแตะลูกค้าดูซ้ำ","pat":20.5,"gap":3},
- {"n":10,"e":"sausage","d":["laab","saus","lao"],"sl":3,"n2":"จำสูตรให้ได้","hot":1,"no":1,"ex":1,"mem":5.8,"pat":20.6,"gap":5.2},
- {"n":10,"e":"egg","d":["fish","laab","egg"],"sl":3,"n2":"จำสูตรให้ได้","hot":1,"no":1,"ex":1,"mem":5.6,"pat":20.4,"gap":5.2},
- {"n":10,"e":"bamboo","d":["lao","thai","sua","bam"],"sl":3,"n2":"จำสูตรให้ได้","hot":1,"no":1,"ex":1,"mem":5.4,"pat":20.6,"gap":5.4},
- {"n":10,"e":"papaya","d":["lao","thai","egg"],"sl":3,"n2":"จำสูตรให้ได้","hot":1,"no":1,"ex":1,"mem":5.2,"pat":20.4,"gap":5.7},
- {"n":11,"e":"sticky","d":["sua","thai","jee"],"sl":3,"n2":"จำสูตรให้ได้","hot":1,"no":1,"ex":1,"mem":5,"pat":20.3,"gap":4.8},
- {"n":11,"e":"fish","d":["fish","lao","saus"],"sl":3,"n2":"จำสูตรให้ได้","hot":1,"no":1,"ex":1,"mem":4.8,"pat":20.1,"gap":6},
- {"n":11,"e":"papaya","d":["laab","lao","jee"],"sl":3,"n2":"จำสูตรให้ได้","hot":1,"no":1,"ex":1,"mem":4.6,"pat":19.7,"gap":4.2},
- {"n":11,"e":"papaya","d":["bam","laab","thai"],"sl":3,"n2":"จำสูตรให้ได้","hot":1,"no":1,"ex":1,"mem":4.4,"pat":19.8,"gap":5.1},
- {"n":13,"e":"egg","d":["egg","fish","sua"],"sl":3,"n2":"ลูกค้าเหมาร้าน","hot":1,"no":1,"ex":1,"mem":4.2,"pat":19.6,"gap":6.3},
- {"n":11,"e":"papaya","d":["lao","thai","sua","bam"],"sl":3,"n2":"ร้านแตก","hot":1,"no":1,"ex":1,"mem":3.5,"tip":"ร้านแตกแล้ว ทำของคนที่แถบใกล้หมดก่อนนะ","pat":19.1,"gap":5.9},
- {"n":12,"e":"papaya","d":["lao","thai","egg"],"sl":3,"n2":"ร้านแตก","hot":1,"no":1,"ex":1,"mem":3.5,"pat":19.4,"gap":6.2},
- {"n":12,"e":"sticky","d":["sua","thai","jee"],"sl":3,"n2":"ร้านแตก","hot":1,"no":1,"ex":1,"mem":3.5,"pat":19.2,"gap":5.3},
- {"n":12,"e":"fish","d":["fish","lao","saus"],"sl":3,"n2":"ร้านแตก","hot":1,"no":1,"ex":1,"mem":3.5,"pat":18.3,"gap":6.3},
- {"n":12,"e":"papaya","d":["laab","lao","jee"],"sl":3,"n2":"ร้านแตก","hot":1,"no":1,"ex":1,"mem":3.5,"pat":18.7,"gap":4.9},
- {"n":12,"e":"papaya","d":["bam","laab","thai"],"sl":3,"n2":"ร้านแตก","hot":1,"no":1,"ex":1,"mem":3.5,"pat":18.4,"gap":5.6},
- {"n":12,"e":"egg","d":["egg","fish","sua"],"sl":3,"n2":"ร้านแตก","hot":1,"no":1,"ex":1,"mem":3.5,"pat":18.1,"gap":6.3},
- {"n":13,"e":"sticky","d":["lao","thai","bam","jee"],"sl":3,"n2":"ร้านแตก","hot":1,"no":1,"ex":1,"mem":3.5,"pat":18.4,"gap":5.3},
- {"n":13,"e":"papaya","d":["laab","saus","lao"],"sl":3,"n2":"ร้านแตก","hot":1,"no":1,"ex":1,"mem":3.5,"pat":17,"gap":6.2},
- {"n":15,"e":"fish","d":["fish","laab","egg"],"sl":3,"n2":"ลูกค้าเหมาร้าน","hot":1,"no":1,"ex":1,"mem":3.5,"pat":18.1,"gap":6.2}
+ {"n":6,"e":"papaya","d":["lao","sua","egg"],"sl":2,"n2":"เปิดร้านวันแรก","pat":13.5,"gap":2,"vip":1},
+ {"n":6,"e":"sausage","d":["lao","thai","saus"],"sl":2,"n2":"เปิดร้านวันแรก","no":1,"pat":12.4,"gap":2,"vip":1},
+ {"n":6,"e":"papaya","d":["sua","saus","jee"],"sl":2,"n2":"เปิดร้านวันแรก","no":1,"pat":11.5,"gap":2,"vip":1},
+ {"n":6,"e":"fish","d":["thai","fish","egg"],"sl":2,"n2":"เปิดร้านวันแรก","no":1,"pat":12.4,"gap":2,"vip":1},
+ {"n":6,"e":"sticky","d":["lao","bam","jee"],"sl":2,"n2":"เปิดร้านวันแรก","no":1,"pat":11.3,"gap":2,"vip":1},
+ {"n":8,"e":"papaya","d":["lao","thai","egg","bam"],"sl":2,"n2":"ลูกค้าเหมาร้าน","no":1,"pat":12.1,"gap":2,"vip":1},
+ {"n":7,"e":"papaya","d":["lao","thai","egg"],"sl":2,"n2":"พริกกี่เม็ด","hot":1,"tip":"ดูจำนวนพริกให้ดี บางคนกิน 3 เม็ด บางคนไม่ใส่เลย","pat":15.3,"gap":2,"vip":1},
+ {"n":7,"e":"papaya","d":["sua","thai","jee"],"sl":2,"n2":"พริกกี่เม็ด","hot":1,"pat":14.6,"gap":2,"vip":1},
+ {"n":7,"e":"sausage","d":["fish","lao","saus"],"sl":2,"n2":"พริกกี่เม็ด","hot":1,"pat":15.1,"gap":2,"vip":1},
+ {"n":7,"e":"mince","d":["laab","lao","jee"],"sl":2,"n2":"พริกกี่เม็ด","hot":1,"no":1,"pat":12.6,"gap":2,"vip":1},
+ {"n":7,"e":"mince","d":["bam","laab","thai"],"sl":2,"n2":"พริกกี่เม็ด","hot":1,"no":1,"pat":13,"gap":2,"vip":1},
+ {"n":7,"e":"papaya","d":["egg","fish","sua"],"sl":2,"n2":"พริกกี่เม็ด","hot":1,"no":1,"pat":14.3,"gap":2,"vip":1},
+ {"n":8,"e":"bamboo","d":["lao","thai","bam","jee"],"sl":2,"n2":"พริกกี่เม็ด","hot":1,"no":1,"pat":13.2,"gap":2,"vip":1},
+ {"n":8,"e":"sausage","d":["laab","saus","lao"],"sl":2,"n2":"พริกกี่เม็ด","hot":1,"no":1,"pat":13.7,"gap":2,"vip":1},
+ {"n":8,"e":"egg","d":["fish","laab","egg"],"sl":2,"n2":"พริกกี่เม็ด","hot":1,"no":1,"pat":13.8,"gap":2,"vip":1},
+ {"n":10,"e":"papaya","d":["lao","thai","sua","bam"],"sl":2,"n2":"ลูกค้าเหมาร้าน","hot":1,"no":1,"pat":14.3,"gap":2,"vip":1},
+ {"n":8,"e":"mince","d":["laab","lao","jee"],"sl":3,"n2":"สั่งเพิ่ม","hot":1,"no":1,"ex":1,"tip":"ลูกค้าเริ่มสั่งข้าวเหนียวกับไก่เพิ่ม และมาพร้อมกัน 3 คน","pat":19,"gap":2,"vip":1},
+ {"n":8,"e":"mince","d":["bam","laab","thai"],"sl":3,"n2":"สั่งเพิ่ม","hot":1,"no":1,"ex":1,"pat":20.1,"gap":2,"vip":1},
+ {"n":9,"e":"papaya","d":["egg","fish","sua"],"sl":3,"n2":"สั่งเพิ่ม","hot":1,"no":1,"ex":1,"pat":20.5,"gap":4.7,"vip":1},
+ {"n":9,"e":"sticky","d":["lao","thai","bam","jee"],"sl":3,"n2":"สั่งเพิ่ม","hot":1,"no":1,"ex":1,"pat":19.7,"gap":2,"vip":1},
+ {"n":9,"e":"sausage","d":["laab","saus","lao"],"sl":3,"n2":"สั่งเพิ่ม","hot":1,"no":1,"ex":1,"pat":20.4,"gap":3.8,"vip":1},
+ {"n":9,"e":"egg","d":["fish","laab","egg"],"sl":3,"n2":"สั่งเพิ่ม","hot":1,"no":1,"ex":1,"pat":20.3,"gap":3.9,"vip":1},
+ {"n":9,"e":"papaya","d":["lao","thai","sua","bam"],"sl":3,"n2":"สั่งเพิ่ม","hot":1,"no":1,"ex":1,"pat":20.1,"gap":4.4,"vip":1},
+ {"n":9,"e":"papaya","d":["lao","thai","egg"],"sl":3,"n2":"สั่งเพิ่ม","hot":1,"no":1,"ex":1,"pat":19.6,"gap":4.9,"vip":1},
+ {"n":9,"e":"sticky","d":["sua","thai","jee"],"sl":3,"n2":"สั่งเพิ่ม","hot":1,"no":1,"ex":1,"pat":19.7,"gap":2.6,"vip":1},
+ {"n":12,"e":"fish","d":["fish","lao","saus"],"sl":3,"n2":"ลูกค้าเหมาร้าน","hot":1,"no":1,"ex":1,"pat":19.5,"gap":5.7,"vip":1},
+ {"n":10,"e":"papaya","d":["lao","thai","bam","jee"],"sl":3,"n2":"จำสูตรให้ได้","hot":1,"no":1,"ex":1,"mem":6,"tip":"รูปวัตถุดิบจะหายไป จำสูตรให้ได้ ถ้าลืม เทครกให้ว่างแล้วแตะลูกค้าดูซ้ำ","pat":20.5,"gap":3,"vip":1},
+ {"n":10,"e":"sausage","d":["laab","saus","lao"],"sl":3,"n2":"จำสูตรให้ได้","hot":1,"no":1,"ex":1,"mem":5.8,"pat":20.6,"gap":5.2,"vip":1},
+ {"n":10,"e":"egg","d":["fish","laab","egg"],"sl":3,"n2":"จำสูตรให้ได้","hot":1,"no":1,"ex":1,"mem":5.6,"pat":20.4,"gap":5.2,"vip":1},
+ {"n":10,"e":"bamboo","d":["lao","thai","sua","bam"],"sl":3,"n2":"จำสูตรให้ได้","hot":1,"no":1,"ex":1,"mem":5.4,"pat":20.6,"gap":5.4,"vip":1},
+ {"n":10,"e":"papaya","d":["lao","thai","egg"],"sl":3,"n2":"จำสูตรให้ได้","hot":1,"no":1,"ex":1,"mem":5.2,"pat":20.4,"gap":5.7,"vip":1},
+ {"n":11,"e":"sticky","d":["sua","thai","jee"],"sl":3,"n2":"จำสูตรให้ได้","hot":1,"no":1,"ex":1,"mem":5,"pat":20.3,"gap":4.8,"vip":1},
+ {"n":11,"e":"fish","d":["fish","lao","saus"],"sl":3,"n2":"จำสูตรให้ได้","hot":1,"no":1,"ex":1,"mem":4.8,"pat":20.1,"gap":6,"vip":1},
+ {"n":11,"e":"papaya","d":["laab","lao","jee"],"sl":3,"n2":"จำสูตรให้ได้","hot":1,"no":1,"ex":1,"mem":4.6,"pat":19.7,"gap":4.2,"vip":1},
+ {"n":11,"e":"papaya","d":["bam","laab","thai"],"sl":3,"n2":"จำสูตรให้ได้","hot":1,"no":1,"ex":1,"mem":4.4,"pat":19.8,"gap":5.1,"vip":1},
+ {"n":13,"e":"egg","d":["egg","fish","sua"],"sl":3,"n2":"ลูกค้าเหมาร้าน","hot":1,"no":1,"ex":1,"mem":4.2,"pat":19.6,"gap":6.3,"vip":1},
+ {"n":11,"e":"papaya","d":["lao","thai","sua","bam"],"sl":3,"n2":"ร้านแตก","hot":1,"no":1,"ex":1,"mem":3.5,"tip":"ร้านแตกแล้ว ทำของคนที่แถบใกล้หมดก่อนนะ","pat":19.1,"gap":5.9,"vip":1},
+ {"n":12,"e":"papaya","d":["lao","thai","egg"],"sl":3,"n2":"ร้านแตก","hot":1,"no":1,"ex":1,"mem":3.5,"pat":19.4,"gap":6.2,"vip":1},
+ {"n":12,"e":"sticky","d":["sua","thai","jee"],"sl":3,"n2":"ร้านแตก","hot":1,"no":1,"ex":1,"mem":3.5,"pat":19.2,"gap":5.3,"vip":1},
+ {"n":12,"e":"fish","d":["fish","lao","saus"],"sl":3,"n2":"ร้านแตก","hot":1,"no":1,"ex":1,"mem":3.5,"pat":18.3,"gap":6.3,"vip":1},
+ {"n":12,"e":"papaya","d":["laab","lao","jee"],"sl":3,"n2":"ร้านแตก","hot":1,"no":1,"ex":1,"mem":3.5,"pat":18.7,"gap":4.9,"vip":1},
+ {"n":12,"e":"papaya","d":["bam","laab","thai"],"sl":3,"n2":"ร้านแตก","hot":1,"no":1,"ex":1,"mem":3.5,"pat":18.4,"gap":5.6,"vip":1},
+ {"n":12,"e":"egg","d":["egg","fish","sua"],"sl":3,"n2":"ร้านแตก","hot":1,"no":1,"ex":1,"mem":3.5,"pat":18.1,"gap":6.3,"vip":1},
+ {"n":13,"e":"sticky","d":["lao","thai","bam","jee"],"sl":3,"n2":"ร้านแตก","hot":1,"no":1,"ex":1,"mem":3.5,"pat":18.4,"gap":5.3,"vip":1},
+ {"n":13,"e":"papaya","d":["laab","saus","lao"],"sl":3,"n2":"ร้านแตก","hot":1,"no":1,"ex":1,"mem":3.5,"pat":17,"gap":6.2,"vip":1},
+ {"n":15,"e":"fish","d":["fish","laab","egg"],"sl":3,"n2":"ลูกค้าเหมาร้าน","hot":1,"no":1,"ex":1,"mem":3.5,"pat":18.1,"gap":6.2,"vip":1},
+ {"n":9,"e":"chili","d":["kung","lao","egg"],"sl":3,"n2":"ครัวทะเล","hot":1,"no":1,"ex":1,"vip":1,"tip":"เมนูทะเลมาใหม่ ดูสูตรก่อนเปิดร้าน","pat":20,"gap":4.9},
+ {"n":9,"e":"squid","d":["muek","thai","lao"],"sl":3,"n2":"ครัวทะเล","hot":1,"no":1,"ex":1,"vip":1,"pat":19.9,"gap":5.4},
+ {"n":9,"e":"chili","d":["puu","kung","jee"],"sl":3,"n2":"ครัวทะเล","hot":1,"no":1,"ex":1,"vip":1,"mem":4,"pat":19.9,"gap":4.7},
+ {"n":9,"e":"chili","d":["kung","muek","lao"],"sl":3,"n2":"ครัวทะเล","hot":1,"no":1,"ex":1,"vip":1,"pat":19.9,"gap":5.4},
+ {"n":9,"e":"chili","d":["fish","puu","thai"],"sl":3,"n2":"ครัวทะเล","hot":1,"no":1,"ex":1,"vip":1,"pat":19.8,"gap":5.4},
+ {"n":9,"e":"squid","d":["muek","puu","egg"],"sl":3,"n2":"ครัวทะเล","hot":1,"no":1,"ex":1,"vip":1,"mem":4,"pat":19.8,"gap":5.6},
+ {"n":9,"e":"chili","d":["kung","fish","sua"],"sl":3,"n2":"ครัวทะเล","hot":1,"no":1,"ex":1,"vip":1,"pat":19.7,"gap":5.4},
+ {"n":10,"e":"chili","d":["puu","muek","jee","lao"],"sl":3,"n2":"ครัวทะเล","hot":1,"no":1,"ex":1,"vip":1,"pat":19.6,"gap":4.5},
+ {"n":10,"e":"chili","d":["kung","puu","thai"],"sl":3,"n2":"ครัวทะเล","hot":1,"no":1,"ex":1,"vip":1,"mem":4,"pat":19.6,"gap":6.4},
+ {"n":13,"e":"squid","d":["muek","kung","puu"],"sl":3,"n2":"ลูกค้าเหมาร้าน","hot":1,"no":1,"ex":1,"vip":1,"pat":19.6,"gap":6.3},
+ {"n":10,"e":"cucumber","d":["taeng","lao","corn"],"sl":3,"n2":"ตำสารพัด","hot":1,"no":1,"ex":1,"vip":1,"tip":"ตำสารพัด วัตถุดิบเยอะขึ้น หาของให้เร็วนะ","pat":19.5,"gap":5.8},
+ {"n":10,"e":"bean","d":["thua","taeng","thai"],"sl":3,"n2":"ตำสารพัด","hot":1,"no":1,"ex":1,"vip":1,"pat":19.4,"gap":5.8},
+ {"n":10,"e":"mango","d":["mam","thua","lao"],"sl":3,"n2":"ตำสารพัด","hot":1,"no":1,"ex":1,"vip":1,"mem":4,"pat":19.4,"gap":6.5},
+ {"n":10,"e":"corn","d":["corn","mam","jee"],"sl":3,"n2":"ตำสารพัด","hot":1,"no":1,"ex":1,"vip":1,"pat":19.4,"gap":4.1},
+ {"n":10,"e":"cucumber","d":["taeng","thua","mam"],"sl":3,"n2":"ตำสารพัด","hot":1,"no":1,"ex":1,"vip":1,"pat":19.3,"gap":5.8},
+ {"n":10,"e":"corn","d":["corn","thua","egg"],"sl":3,"n2":"ตำสารพัด","hot":1,"no":1,"ex":1,"vip":1,"mem":4,"pat":19.3,"gap":6},
+ {"n":10,"e":"mango","d":["mam","taeng","sua"],"sl":3,"n2":"ตำสารพัด","hot":1,"no":1,"ex":1,"vip":1,"pat":19.2,"gap":5.8},
+ {"n":10,"e":"mushroom","d":["het","corn","lao"],"sl":3,"n2":"ตำสารพัด","hot":1,"no":1,"ex":1,"vip":1,"pat":19.1,"gap":5.4},
+ {"n":10,"e":"bean","d":["thua","mam","corn"],"sl":3,"n2":"ตำสารพัด","hot":1,"no":1,"ex":1,"vip":1,"mem":4,"pat":19.1,"gap":6.3},
+ {"n":14,"e":"cucumber","d":["taeng","corn","mam"],"sl":3,"n2":"ลูกค้าเหมาร้าน","hot":1,"no":1,"ex":1,"vip":1,"pat":19.1,"gap":6.3},
+ {"n":11,"e":"beef","d":["nam","laab","lao"],"sl":3,"n2":"ลูกค้าใจร้อน","hot":1,"no":1,"ex":1,"vip":1,"tip":"ลูกค้าชุดนี้ใจร้อน แถบหมดเร็ว","pat":16,"gap":5.7},
+ {"n":11,"e":"duck","d":["ped","nam","thai"],"sl":3,"n2":"ลูกค้าใจร้อน","hot":1,"no":1,"ex":1,"vip":1,"pat":16,"gap":5.7},
+ {"n":11,"e":"mushroom","d":["het","laab","jee"],"sl":3,"n2":"ลูกค้าใจร้อน","hot":1,"no":1,"ex":1,"vip":1,"mem":4,"pat":16,"gap":5.2},
+ {"n":11,"e":"beef","d":["nam","muek","lao"],"sl":3,"n2":"ลูกค้าใจร้อน","hot":1,"no":1,"ex":1,"vip":1,"pat":16,"gap":6.1},
+ {"n":11,"e":"duck","d":["ped","laab","puu"],"sl":3,"n2":"ลูกค้าใจร้อน","hot":1,"no":1,"ex":1,"vip":1,"pat":16,"gap":5.6},
+ {"n":11,"e":"beef","d":["nam","het","kung"],"sl":3,"n2":"ลูกค้าใจร้อน","hot":1,"no":1,"ex":1,"vip":1,"mem":4,"pat":16,"gap":6.2},
+ {"n":11,"e":"duck","d":["ped","mam","lao"],"sl":3,"n2":"ลูกค้าใจร้อน","hot":1,"no":1,"ex":1,"vip":1,"pat":16,"gap":6},
+ {"n":11,"e":"mince","d":["laab","nam","muek"],"sl":3,"n2":"ลูกค้าใจร้อน","hot":1,"no":1,"ex":1,"vip":1,"pat":16,"gap":5.7},
+ {"n":11,"e":"mushroom","d":["het","ped","thua"],"sl":3,"n2":"ลูกค้าใจร้อน","hot":1,"no":1,"ex":1,"vip":1,"mem":4,"pat":16,"gap":6.2},
+ {"n":14,"e":"beef","d":["nam","ped","laab"],"sl":3,"n2":"ลูกค้าเหมาร้าน","hot":1,"no":1,"ex":1,"vip":1,"pat":16,"gap":5.6},
+ {"n":11,"e":"chili","d":["puu","muek","jee","lao"],"sl":3,"n2":"ครัวไฟลุก","hot":1,"no":1,"ex":1,"vip":1,"mem":4,"tip":"รูปหายเร็ว จำสูตรให้แม่น","pat":18.5,"gap":5.7},
+ {"n":11,"e":"chili","d":["kung","puu","thai"],"sl":3,"n2":"ครัวไฟลุก","hot":1,"no":1,"ex":1,"vip":1,"mem":4,"pat":18.4,"gap":6.5},
+ {"n":12,"e":"squid","d":["muek","kung","puu"],"sl":3,"n2":"ครัวไฟลุก","hot":1,"no":1,"ex":1,"vip":1,"mem":4,"pat":18.4,"gap":6.7},
+ {"n":12,"e":"cucumber","d":["taeng","lao","corn"],"sl":3,"n2":"ครัวไฟลุก","hot":1,"no":1,"ex":1,"vip":1,"mem":4,"pat":18.4,"gap":6.7},
+ {"n":12,"e":"bean","d":["thua","taeng","thai"],"sl":3,"n2":"ครัวไฟลุก","hot":1,"no":1,"ex":1,"vip":1,"mem":4,"pat":18.3,"gap":6.7},
+ {"n":12,"e":"mango","d":["mam","thua","lao"],"sl":3,"n2":"ครัวไฟลุก","hot":1,"no":1,"ex":1,"vip":1,"mem":4,"pat":18.3,"gap":6.7},
+ {"n":12,"e":"corn","d":["corn","mam","jee"],"sl":3,"n2":"ครัวไฟลุก","hot":1,"no":1,"ex":1,"vip":1,"mem":4,"pat":18.2,"gap":5.5},
+ {"n":12,"e":"cucumber","d":["taeng","thua","mam"],"sl":3,"n2":"ครัวไฟลุก","hot":1,"no":1,"ex":1,"vip":1,"mem":4,"pat":18.1,"gap":6.7},
+ {"n":12,"e":"corn","d":["corn","thua","egg"],"sl":3,"n2":"ครัวไฟลุก","hot":1,"no":1,"ex":1,"vip":1,"mem":4,"pat":18.1,"gap":6.4},
+ {"n":15,"e":"mango","d":["mam","taeng","sua"],"sl":3,"n2":"ลูกค้าเหมาร้าน","hot":1,"no":1,"ex":1,"vip":1,"mem":4,"pat":18.1,"gap":7},
+ {"n":12,"e":"mushroom","d":["het","corn","lao"],"sl":3,"n2":"เซียนส้มตำ","hot":1,"no":1,"ex":1,"vip":1,"mem":3,"tip":"สิบด่านสุดท้าย ใครผ่านครบคือเซียนส้มตำ","pat":18,"gap":6.4},
+ {"n":12,"e":"bean","d":["thua","mam","corn"],"sl":3,"n2":"เซียนส้มตำ","hot":1,"no":1,"ex":1,"vip":1,"mem":3,"pat":17.9,"gap":6.7},
+ {"n":12,"e":"cucumber","d":["taeng","corn","mam"],"sl":3,"n2":"เซียนส้มตำ","hot":1,"no":1,"ex":1,"vip":1,"mem":3,"pat":17.9,"gap":6.7},
+ {"n":12,"e":"beef","d":["nam","laab","lao"],"sl":3,"n2":"เซียนส้มตำ","hot":1,"no":1,"ex":1,"vip":1,"mem":3,"pat":17.9,"gap":6},
+ {"n":13,"e":"duck","d":["ped","nam","thai"],"sl":3,"n2":"เซียนส้มตำ","hot":1,"no":1,"ex":1,"vip":1,"mem":3,"pat":17.8,"gap":6.1},
+ {"n":13,"e":"mushroom","d":["het","laab","jee"],"sl":3,"n2":"เซียนส้มตำ","hot":1,"no":1,"ex":1,"vip":1,"mem":3,"pat":17.8,"gap":4.9},
+ {"n":13,"e":"beef","d":["nam","muek","lao"],"sl":3,"n2":"เซียนส้มตำ","hot":1,"no":1,"ex":1,"vip":1,"mem":3,"pat":17.7,"gap":6.5},
+ {"n":13,"e":"duck","d":["ped","laab","puu"],"sl":3,"n2":"เซียนส้มตำ","hot":1,"no":1,"ex":1,"vip":1,"mem":3,"pat":17.6,"gap":6.1},
+ {"n":13,"e":"beef","d":["nam","het","kung"],"sl":3,"n2":"เซียนส้มตำ","hot":1,"no":1,"ex":1,"vip":1,"mem":3,"pat":17.6,"gap":6.2},
+ {"n":16,"e":"duck","d":["ped","mam","lao"],"sl":3,"n2":"ลูกค้าเหมาร้าน","hot":1,"no":1,"ex":1,"vip":1,"mem":3,"pat":17.6,"gap":6.7}
 ];
 const skShelf=l=>{const a=[];l.d.forEach(d=>SKD[d][1].split(' ').forEach(k=>{if(!a.includes(k))a.push(k);}));if(l.ex)['sticky','chicken'].forEach(k=>{if(!a.includes(k))a.push(k);});['garlic','salt','shallot','cabbage','egg'].forEach(k=>{if(a.length<8&&!a.includes(k))a.push(k);});return a;};
 const skIcons=(a,z)=>[...new Set(a)].map(k=>{const n=a.filter(x=>x===k).length;return'<span>'+pic(k,z)+(n>1?'<b>'+n+'</b>':'')+'</span>';}).join('');
-function skCard(i){const el=$('kc'+i),c=Q.c[i];if(!el)return;el.className='kc'+(c?'':' no');el.disabled=!c;if(!c){el.innerHTML='';return;}
-  el.innerHTML='<span class="kn">'+c.o.n+'</span>'+(c.o.note.length?'<span class="kt">'+c.o.note.join('<br>')+'</span>':'')+'<span class="ki">'+(c.see>0?skIcons(c.o.it,25):'<em>จำสูตรได้ไหม<br>ครกว่างแตะดูซ้ำได้</em>')+'</span><span class="kf">'+c.f+'</span><span class="kb"><i id="kb'+i+'"></i></span>';}
+function skCard(i){const el=$('kc'+i),c=Q.c[i];if(!el)return;el.className='kc'+(c?c.vip?' vip':'':' no');el.disabled=!c;if(!c){el.innerHTML='';return;}
+  el.innerHTML=(c.vip?'<span class="kv">👑 VIP แต้ม ×3</span>':'')+'<span class="kn">'+c.o.n+'</span>'+(c.o.note.length?'<span class="kt">'+c.o.note.join('<br>')+'</span>':'')+'<span class="ki">'+(c.see>0?skIcons(c.o.it,31):'<em>จำสูตรได้ไหม<br>ครกว่างแตะดูซ้ำได้</em>')+'</span><span class="kf">'+c.f+'</span><span class="kb"><i id="kb'+i+'"></i></span>';}
 function skPot(){$('kp').innerHTML=Q.pot.length?[...new Set(Q.pot)].map(k=>{const n=Q.pot.filter(x=>x===k).length;return'<button data-r="'+k+'" aria-label="เอา'+ART[k][0]+'ออก">'+pic(k,34)+(n>1?'<b>'+n+'</b>':'')+'</button>';}).join(''):'<span>ครกว่าง แตะวัตถุดิบข้างล่าง</span>';$('kd').disabled=!Q.pot.length;}
 function skHud(){txt('hHeart','❤️'.repeat(Math.max(0,Q.hp))||'–');txt('hTime','ลูกค้า '+Math.min(Q.l.n,Q.done)+'/'+Q.l.n);txt('hScore',Q.s.toLocaleString()+' แต้ม');}
 function skPop(i,t,c){const el=$('kc'+i);if(!el)return;const r=el.getBoundingClientRect(),b=$('st').getBoundingClientRect(),d=document.createElement('div');d.className='kpop';d.style.cssText='left:'+(r.left-b.left+r.width/2)+'px;top:'+(r.top-b.top+r.height*.45)+'px;color:'+c;d.textContent=t;$('st').appendChild(d);setTimeout(()=>d.remove(),950);}
 function skFx(q,t,i,x){if(q!==Q)return;
-  if(t==='in'){skCard(i);beep(520,.08);}else if(t==='hide'||t==='peek')skCard(i);
+  if(t==='in'){skCard(i);snd(q.c[i].vip?'gift':'tick');}else if(t==='hide'||t==='peek')skCard(i);
   else if(t==='ok'){skPop(i,x,'#15803d');skCard(i);skPot();snd('catch',Math.min(9,q.combo));}
   else if(t==='bad'){skPop(i,'ยังไม่ตรง','#dc2626');const e=$('kc'+i);e.classList.remove('shk');void e.offsetWidth;e.classList.add('shk');beep(150,.2,'sawtooth');}
   else if(t==='empty')skPop(i,'ใส่ของก่อน','#062F6E');
@@ -740,7 +792,7 @@ function skLoop(now){if(!Q||!Q.on)return;const dt=Math.min(.05,(now-last)/1000);
   Q.c.forEach((c,i)=>{const b=c&&$('kb'+i);if(!b)return;const p=Math.max(0,c.p);b.style.transform='scaleX('+p+')';const k=p>.5?'g':p>.25?'y':'r';if(b.className!==k)b.className=k;});raf=requestAnimationFrame(skLoop);}
 function skGo(){$('ov').classList.add('hide');musicOn();snd('go');Q.on=true;last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(skLoop);}
 function skStart(i){show(true);G=null;Z=null;$('bar').classList.add('hide');$('sb').classList.add('hide');cancelAnimationFrame(raf);const l=SK[i];Q=skNew(i,l);$('st').classList.remove('hide');$('need').innerHTML='<span class="kh">ใส่ของให้ตรง แล้วแตะลูกค้าเพื่อเสิร์ฟ</span>';
-  $('st').innerHTML='<div class="kcs">'+Q.c.map((_,k)=>'<button id="kc'+k+'" class="kc no" data-c="'+k+'" disabled></button>').join('')+'</div><div class="kpot"><div id="kp"></div><button id="kd">เททิ้ง</button></div><div class="ks">'+skShelf(l).map(k=>'<button data-k="'+k+'">'+pic(k,42)+'<span>'+(k==='chili'?'พริก':ART[k][0])+'</span></button>').join('')+'</div>';
+  $('st').innerHTML='<div class="kcs">'+Q.c.map((_,k)=>'<button id="kc'+k+'" class="kc no" data-c="'+k+'" disabled></button>').join('')+'</div><div class="kpot"><div id="kp"></div><button id="kd">เททิ้ง</button></div><div class="ks'+(skShelf(l).length>12?' k5':'')+'">'+skShelf(l).map(k=>'<button data-k="'+k+'">'+pic(k,42)+'<span>'+(k==='chili'?'พริก':ART[k][0])+'</span></button>').join('')+'</div>';
   skPot();skHud();
   $('ov').classList.remove('hide');$('ov').innerHTML='<div class="box">'+pic(l.e,64)+'<div class="mute">ด่าน '+(i+1)+' · ลูกค้า '+l.n+' คน</div><h1>'+l.n2+'</h1><div class="krs">'+l.d.map(d=>'<div><b>'+SKD[d][0]+'</b><span>'+skIcons(SKD[d][1].split(' '),25)+'</span></div>').join('')+'</div>'+say(l.tip||'แตะของให้ตรงออเดอร์ แล้วแตะลูกค้าเพื่อเสิร์ฟ')+'<button class="btn" id="oG">เปิดร้าน</button><button class="btn alt" id="oH">กลับ</button></div>';
   $('oG').onclick=skGo;$('oH').onclick=quit;if(!tutSeen())guide();}
