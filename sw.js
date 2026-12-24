@@ -1,5 +1,5 @@
-const CACHE='canteen-v72';
-const ASSETS=['./','index.html','manifest.json','icon-192.png','icon-512.png'];
+const CACHE='canteen-v73';
+const ASSETS=['./','index.html','game.html','manifest.json','icon-192.png','icon-512.png'];
 /* ดึงแบบข้าม HTTP cache ของเบราว์เซอร์เสมอ กันไฟล์เก่าค้าง ผู้ใช้ไม่ต้องล้างแคชเอง */
 function fresh(url){return new Request(url,{cache:'reload'});}
 self.addEventListener('install',e=>{e.waitUntil(
@@ -13,7 +13,8 @@ self.addEventListener('fetch',e=>{
   if(u.origin!==self.location.origin)return;
   const isPage=e.request.mode==='navigate'||u.pathname.endsWith('/index.html')||u.pathname.endsWith('/');
   if(isPage){
-    e.respondWith(fetch(fresh(e.request.url)).then(res=>{const cp=res.clone();caches.open(CACHE).then(c=>c.put('index.html',cp));return res;}).catch(()=>caches.match('index.html').then(r=>r||caches.match(e.request))));
+    const page=u.pathname.endsWith('/game.html')?'game.html':'index.html'; /* เก็บแคชแยกหน้า ไม่ให้หน้าเกมไปทับหน้าแอป */
+    e.respondWith(fetch(fresh(e.request.url)).then(res=>{const cp=res.clone();caches.open(CACHE).then(c=>c.put(page,cp));return res;}).catch(()=>caches.match(page).then(r=>r||caches.match(e.request))));
     return;
   }
   e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(res=>{const cp=res.clone();caches.open(CACHE).then(c=>c.put(e.request,cp));return res;}).catch(()=>caches.match('index.html'))));

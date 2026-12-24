@@ -257,6 +257,7 @@ function doPost(e) {
     if (action === 'pushNotify') return jsonOut(osPush_(data.heading, data.content, data.url));
     if (action === 'getFeedback') return jsonOut(getFeedback(data));   // อ่านข้อเสนอแนะตรงจากชีต (ไม่ผ่านแคช)
     if (action === 'bustCache') return jsonOut(bustCache());           // ล้างแคช state ที่ค้าง
+    if (action === 'gameSync') return jsonOut(gameSync(data));         // คะแนนเกม (ไม่เกี่ยวกับ state จึงไม่เลื่อนรุ่นแคช)
     var out = null;
     if (action === 'saveConfig') out = saveConfig(data);
     else if (action === 'saveMenuDay') out = saveMenuDay(data);
@@ -888,3 +889,88 @@ function _cleanReminderProps_() {
 }
 // รันเองได้จาก Editor เพื่อล้าง key เตือนเก่าทันที (เผื่อสะสมไว้เยอะก่อนมีฟังก์ชันนี้)
 function cleanReminderPropsNow() { _cleanReminderProps_(); return 'ล้าง key กันเตือนซ้ำเก่าแล้ว'; }
+
+// ---------- เกมพนักงาน (คะแนนแยกเดือน ขึ้นเดือนใหม่เริ่มนับใหม่เองโดยไม่ต้องลบแถวเก่า) ----------
+// data: { game, code, name, unit, month, best:[คะแนนดีที่สุดต่อด่าน], star:[ดาวต่อด่าน], open }
+// ส่งค่าทั้งชุดทุกครั้งแล้วเซิร์ฟเวอร์เก็บค่าที่สูงกว่า จึงส่งซ้ำได้โดยคะแนนไม่เพี้ยน
+var SHEET_GAME = 'คะแนนเกม';
+var GAME_IDS = ['kitchen', 'puzzle'];
+var GAME_LEVELS = 10;
+var GAME_MAX = 20000;   // คะแนนสูงสุดต่อด่านที่ยอมรับ
+var GAME_UNIT_TOP = 5;  // คะแนนหน่วยงาน = รวมคนเก่งสุด 5 คน
+function gameTxt_(v, n) { return String(v || '').replace(/^[=+\-@\s]+/, '').slice(0, n); }
+function gameArr_(v, max) {
+  var a = v;
+  if (typeof v === 'string') { try { a = JSON.parse(v); } catch (e) { a = []; } }
+  var out = [];
+  for (var i = 0; i < GAME_LEVELS; i++) out.push(Math.max(0, Math.min(max, Math.floor(Number(a && a[i]) || 0))));
+  return out;
+}
+function gameSum_(a) { return a.reduce(function (x, y) { return x + y; }, 0); }
+function gameMonth_(v) { return v instanceof Date ? Utilities.formatDate(v, 'Asia/Bangkok', 'yyyy-MM') : String(v || ''); }
+function gameSheet_() {
+  var sh = SS.getSheetByName(SHEET_GAME);
+  if (!sh) {
+    sh = SS.insertSheet(SHEET_GAME);
+    sh.getRange('A:H').setNumberFormat('@');   // กันชีตแปลง "2026-12" เป็นวันที่
+    sh.appendRow(['เดือน', 'เกม', 'รหัส', 'ชื่อ', 'หน่วยงาน', 'คะแนนต่อด่าน', 'ดาวต่อด่าน', 'ด่านที่เปิด', 'คะแนนรวม', 'อัปเดต']);
+  }
+  return sh;
+}
+function gameRows_(sh, game) {
+  var v = sh.getDataRange().getValues(), out = [];
+  for (var i = 1; i < v.length; i++) {
+    if (String(v[i][1]) !== game) continue;
+    out.push({ row: i + 1, month: gameMonth_(v[i][0]), code: String(v[i][2]), name: String(v[i][3]), unit: String(v[i][4]),
+      best: gameArr_(v[i][5], GAME_MAX), star: gameArr_(v[i][6], 3), open: Number(v[i][7]) || 0, total: Number(v[i][8]) || 0, ts: Number(v[i][9]) || 0 });
+  }
+  return out;
+}
+function gameSync(data) {
+  var game = String(data.game || ''), code = String(data.code || '');
+  if (GAME_IDS.indexOf(game) < 0) return { ok: false, error: 'unknown game' };
+  if (!/^\d{1,8}$/.test(code)) return { ok: false, error: 'bad code' };
+  var month = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM');
+  var sent = String(data.month || '') === month;   // คะแนนที่ค้างมาจากเดือนก่อนไม่นับ
+  var best = gameArr_(sent ? data.best : [], GAME_MAX), star = gameArr_(sent ? data.star : [], 3);
+  var open = Math.max(0, Math.min(GAME_LEVELS, Math.floor(Number(data.open) || 0)));
+  var sh = gameSheet_(), rows = gameRows_(sh, game), me = null;
+  function merge() {   // คืน true ถ้ามีอะไรดีขึ้นจนต้องเขียนชีต
+    me = null; var up = false;
+    rows.forEach(function (r) { if (r.code === code) { open = Math.max(open, r.open); if (r.month === month) me = r; } });
+    var ob = me ? me.best : gameArr_([], 1), os = me ? me.star : gameArr_([], 1);
+    best = best.map(function (x, i) { if (x > ob[i]) up = true; return Math.max(x, ob[i]); });
+    star = star.map(function (x, i) { if (x > os[i]) up = true; return Math.max(x, os[i]); });
+    return up;
+  }
+  if (merge()) {
+    var lock = LockService.getScriptLock();
+    lock.waitLock(10000);
+    try {
+      rows = gameRows_(sh, game); merge();   // อ่านใหม่ในล็อก กันสองเครื่องเขียนทับกัน
+      var total = gameSum_(best), old = me ? me.total : -1;
+      var rec = { row: me ? me.row : sh.getLastRow() + 1, month: month, code: code, name: gameTxt_(data.name, 60), unit: gameTxt_(data.unit, 80),
+        best: best, star: star, open: open, total: total, ts: total > old ? Date.now() : me.ts };
+      sh.getRange(rec.row, 1, 1, 10).setValues([[month, game, code, rec.name, rec.unit, JSON.stringify(best), JSON.stringify(star), String(open), total, rec.ts]]);
+      SpreadsheetApp.flush();
+      rows = rows.filter(function (r) { return r !== me; }); rows.push(rec);
+    } finally { lock.releaseLock(); }
+  }
+  return { ok: true, month: month, best: best, star: star, open: open, board: gameBoard_(rows, month, code) };
+}
+function gameBoard_(rows, month, code) {
+  function sorted(m) { return rows.filter(function (r) { return r.month === m && r.total > 0; }).sort(function (a, b) { return b.total - a.total || a.ts - b.ts; }); }
+  var now = sorted(month), units = {}, my = null;
+  now.forEach(function (r, i) {
+    if (r.code === code) my = { rank: i + 1, s: r.total };
+    var u = units[r.unit] = units[r.unit] || { u: r.unit, s: 0, c: 0 };
+    if (u.c < GAME_UNIT_TOP) { u.s += r.total; u.c++; }
+  });
+  var y = Number(month.slice(0, 4)), mo = Number(month.slice(5)) - 1;
+  if (mo === 0) { mo = 12; y--; }
+  var pm = y + '-' + ('0' + mo).slice(-2), last = sorted(pm)[0];
+  return { count: now.length, my: my,
+    people: now.slice(0, 30).map(function (r) { return { n: r.name, u: r.unit, s: r.total, me: r.code === code }; }),
+    units: Object.keys(units).map(function (k) { return units[k]; }).sort(function (a, b) { return b.s - a.s; }).slice(0, 20),
+    champ: last ? { m: pm, n: last.name, u: last.unit, s: last.total } : null };
+}
