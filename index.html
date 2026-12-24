@@ -2690,7 +2690,7 @@ function doCheckin(){const mk=currentMealWindow();
       if(dup){ciResult={status:'dup',meal:mk};}
       else{ciAdd(thNow().date,mk);apiPost('checkin',{date:thNow().date,meal:mk});try{localStorage.setItem(key,'1');}catch(e){}ciResult={status:'ok',meal:mk};}}}
   go('checkin');}
-const APP_VERSION='7.5.2';
+const APP_VERSION='7.5.3';
 function baseUrl(){return location.href.split('?')[0].split('#')[0];}
 /* เมนูวันนี้ — แสดงตามช่วงเวลา (เวลาไทย): ≤08:00 ทั้ง 3 คาบ · ≤13:00 เที่ยง+เย็น · ≤18:00 เย็น · หลัง 18:00 วันถัดไป */
 function todayMenuInfo(){const n=thNow();let meals=['breakfast','lunch','dinner'],nextDay=false;
@@ -3021,7 +3021,7 @@ function renderHome(){const balloon=menuBalloon();const _hl=hoursLeft();const dl
   <button class="hub-btn hub-primary" onclick="startUser()"><span class="ic">📝</span><span>ลงทะเบียนรับประทานอาหาร<small>สำหรับพนักงาน · ใส่รหัสของคุณ</small></span></button>
   <button class="hub-btn" onclick="myRegCode='';go('myRegCode')"><span class="ic ic-blue">🔍</span><span>ตรวจสอบสิทธิ์<small>ใส่รหัส · ดูว่าลงทาน/ไม่ทาน วันไหนบ้าง</small></span></button>
   <button class="hub-btn" onclick="fbCode='';go('fbCode')"><span class="ic ic-amber">⭐</span><span>ข้อเสนอแนะ / ให้คะแนน<small>ประเมินความพึงพอใจอาหารโรงครัว</small></span></button>
-  <button class="hub-btn" onclick="openGame()"><span class="ic ic-blue" style="overflow:hidden"><img src="chef.png" alt="" style="width:31px;height:40px;object-fit:contain"></span><span>เกม<small>${GAME_NEED_REG?'ลงทะเบียนอาหารแล้วเล่นได้เลย':'มีหลายเกม · แข่งอันดับประจำเดือน'}</small></span></button>
+  <button class="hub-btn" onclick="openGame()"><span class="ic ic-blue" style="overflow:hidden"><img src="chef.png" alt="" style="width:31px;height:40px;object-fit:contain"></span><span>เกม<small>${gameNeedReg()?'ลงทะเบียนอาหารแล้วเล่นได้เลย':'มีหลายเกม · แข่งอันดับประจำเดือน'}</small></span></button>
   <div class="note"><span style="color:${regOpen()?(_hl>0&&_hl<=6?'var(--neg)':'var(--amber)'):'var(--neg)'};font-weight:700">${dlTxt}</span></div>
   <button id="notifBtn" class="admin-link" style="color:var(--brand);font-weight:800" onclick="nsSubscribe()">🔔 เปิดการแจ้งเตือน (เด้งเตือนเมื่อมีเมนู / ใกล้หมดเวลา)</button>
   <button class="admin-link" style="color:var(--info);opacity:.95" onclick="go('userHelp')">❔ วิธีใช้งานสำหรับพนักงาน</button>
@@ -3144,8 +3144,9 @@ let gameCodeIn='';
 function openGame(){let me=null;try{me=JSON.parse(localStorage.getItem('canteen_game_me')||'null');}catch(e){}
   const e=me&&employees.find(x=>x.code===me.code);if(e){gameEnter(e);return;}gameCodeIn='';go('gameCode');}
 /* กติกา: ลงทะเบียนอาหารรอบนี้แล้วเท่านั้นถึงเล่นได้ (ยังไม่ประกาศเมนู = ยังลงไม่ได้ จึงไม่กัน) หลังบ้านตรวจซ้ำอีกชั้น */
-const GAME_NEED_REG=false;   /* true = ต้องลงทะเบียนอาหารก่อนถึงเล่นเกมได้ (แก้คู่กับ GAME_NEED_REG ใน Code.gs) */
-function gameMay(code){return !GAME_NEED_REG||!userMenuReady()||regBlocked(code)||Object.values(registrations[code]||{}).some(r=>r&&Object.keys(r).length);}
+const GAME_REG_FROM='2027-01-01';   /* ตั้งแต่วันนี้ (เวลาไทย) ต้องลงทะเบียนอาหารก่อนถึงเล่นเกมได้ · แก้คู่กับ GAME_REG_FROM ใน Code.gs */
+function gameNeedReg(){return thNow().date>=GAME_REG_FROM;}
+function gameMay(code){return !gameNeedReg()||!userMenuReady()||regBlocked(code)||Object.values(registrations[code]||{}).some(r=>r&&Object.keys(r).length);}
 let _gameChk=false;
 function gameEnter(e){const ok=()=>{try{localStorage.setItem('canteen_game_me',JSON.stringify({code:e.code,name:e.name,unit:e.unit}));}catch(x){toast('เครื่องนี้บันทึกข้อมูลไม่ได้ เปิดเกมไม่ได้');return;}if(_hd>1)location.replace('game.html');else location.href='game.html';};
   if(gameMay(e.code)){ok();return;}if(!apiEnabled()){go('gameNoReg');return;}if(_gameChk)return;_gameChk=true;toast('กำลังตรวจการลงทะเบียน…');
