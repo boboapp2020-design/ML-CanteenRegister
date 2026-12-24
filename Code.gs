@@ -927,7 +927,9 @@ function gameRows_(sh, game) {
   return out;
 }
 // กติกา: ต้องลงทะเบียนอาหารรอบปัจจุบันก่อนถึงเล่นเกมได้ (ยังไม่ประกาศเมนู = ยังลงทะเบียนไม่ได้ จึงไม่กัน)
+var GAME_NEED_REG = false;   // true = เปิดกติกานี้ (แก้คู่กับ GAME_NEED_REG ใน index.html)
 function gameAllowed_(code) {
+  if (!GAME_NEED_REG) return true;
   if (String(_cfgMap_().menuPub) === '0') return true;
   var sh = sheet(SHEET_REG), n = sh.getLastRow();
   if (n < 2) return false;
