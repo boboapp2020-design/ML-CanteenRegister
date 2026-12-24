@@ -894,9 +894,9 @@ function cleanReminderPropsNow() { _cleanReminderProps_(); return 'ล้าง 
 // data: { game, code, name, unit, month, best:[คะแนนดีที่สุดต่อด่าน], star:[ดาวต่อด่าน], open }
 // ส่งค่าทั้งชุดทุกครั้งแล้วเซิร์ฟเวอร์เก็บค่าที่สูงกว่า จึงส่งซ้ำได้โดยคะแนนไม่เพี้ยน
 var SHEET_GAME = 'คะแนนเกม';
-var GAME_IDS = ['kitchen', 'puzzle'];
+var GAME_IDS = ['kitchen', 'puzzle', 'somtam'];
 var GAME_LEVELS = 100;
-var GAME_MAX = 20000;   // คะแนนสูงสุดต่อด่านที่ยอมรับ
+var GAME_MAX = 30000;   // คะแนนสูงสุดต่อด่านที่ยอมรับ
 var GAME_UNIT_TOP = 5;  // คะแนนหน่วยงาน = รวมคนเก่งสุด 5 คน
 function gameTxt_(v, n) { return String(v || '').replace(/^[=+\-@\s]+/, '').slice(0, n); }
 function gameArr_(v, max) {
@@ -920,7 +920,7 @@ function gameSheet_() {
 function gameRows_(sh, game) {
   var v = sh.getDataRange().getValues(), out = [];
   for (var i = 1; i < v.length; i++) {
-    if (String(v[i][1]) !== game) continue;
+    if (game && String(v[i][1]) !== game) continue;   // game ว่าง = ทุกเกม
     out.push({ row: i + 1, month: gameMonth_(v[i][0]), code: String(v[i][2]), name: String(v[i][3]), unit: String(v[i][4]),
       best: gameArr_(v[i][5], GAME_MAX), star: gameArr_(v[i][6], 3), open: Number(v[i][7]) || 0, total: Number(v[i][8]) || 0, ts: Number(v[i][9]) || 0 });
   }
@@ -956,7 +956,19 @@ function gameSync(data) {
       rows = rows.filter(function (r) { return r !== me; }); rows.push(rec);
     } finally { lock.releaseLock(); }
   }
-  return { ok: true, month: month, best: best, star: star, open: open, board: gameBoard_(rows, month, code) };
+  return { ok: true, month: month, best: best, star: star, open: open, board: gameBoard_(rows, month, code), all: gameAll_(gameRows_(sh, ''), month, code) };
+}
+// อันดับรวมทุกเกม: เรียงตามดาวรวม ดาวเท่ากันดูแต้มรวม แล้วดูว่าใครทำได้ก่อน
+function gameAll_(rows, month, code) {
+  var m = {};
+  rows.forEach(function (r) {
+    if (r.month !== month || !(r.total > 0)) return;
+    var p = m[r.code] = m[r.code] || { c: r.code, n: r.name, u: r.unit, s: 0, p: 0, ts: 0 };
+    p.s += gameSum_(r.star); p.p += r.total; if (r.ts >= p.ts) { p.ts = r.ts; p.n = r.name; p.u = r.unit; }
+  });
+  var a = Object.keys(m).map(function (k) { return m[k]; }).sort(function (x, y) { return y.s - x.s || y.p - x.p || x.ts - y.ts; }), my = null;
+  a.forEach(function (x, i) { if (x.c === code) my = { rank: i + 1, s: x.s, p: x.p }; });
+  return { count: a.length, my: my, people: a.slice(0, 30).map(function (x) { return { n: x.n, u: x.u, s: x.s, p: x.p, me: x.c === code }; }) };
 }
 function gameBoard_(rows, month, code) {
   function sorted(m) { return rows.filter(function (r) { return r.month === m && r.total > 0; }).sort(function (a, b) { return b.total - a.total || a.ts - b.ts; }); }
