@@ -235,6 +235,45 @@ OneSignalDeferred.push(async function(OneSignal){
   .grid .tcell{font-weight:800;background:#fef3c7;color:#b45309;}
   .grid .totrow td{background:#dbeafe;font-weight:800;color:var(--brand);}
   .grid .rw-sub{display:block;font-size:10.5px;font-weight:700;color:#0A63B0;margin-top:2px;line-height:1.1;}
+
+  .em{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.25em;flex:none;background:url(icons.webp) 0 0/1000% 1000% no-repeat;} .hub-btn .ic .em{width:31px;height:31px;} .hb-l .ic .em{width:27px;height:27px;}
+  .pk-b{width:100%;display:flex;align-items:center;gap:8px;text-align:left;font-family:inherit;font-size:16px;font-weight:600;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:12px;padding:0 13px;min-height:50px;cursor:pointer;} .pk-b span{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.35;} .pk-b em{font-style:normal;color:var(--brand);} .pk-b.none span{color:var(--muted);font-weight:500;} .grp-pick .pk-b{flex:1;color:var(--brand);background:var(--brand-soft);border-color:var(--brand);min-height:44px;font-size:14.5px;}
+  .pk-ov{align-items:flex-end!important;padding:30px 0 0!important;} .pk{width:100%;max-width:640px;background:#fff;border-radius:20px 20px 0 0;display:flex;flex-direction:column;overflow:hidden!important;max-height:86%!important;animation:pkin .2s ease-out;} @keyframes pkin{from{transform:translateY(40px)}} @media(prefers-reduced-motion:reduce){.pk{animation:none;}}
+  .pk-h{display:flex;align-items:center;padding:10px 8px 6px 18px;} .pk-h b{flex:1;font-size:18px;color:var(--brand);} .pk-h button{width:44px;height:44px;border:0;background:none;font-size:18px;color:var(--muted);cursor:pointer;} .pk-q{margin:0 16px 10px;padding:12px 14px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);outline-color:var(--brand);}
+  .pk-l{overflow-y:auto;overscroll-behavior:contain;padding:0 10px 14px;min-height:0;} .pk-l button{display:flex;align-items:center;width:100%;min-height:48px;padding:8px 10px;border:0;border-bottom:1px solid var(--line);background:none;font-family:inherit;font-size:16px;font-weight:500;color:var(--ink);text-align:left;line-height:1.35;cursor:pointer;} .pk-l button:active{background:var(--brand-soft);} .pk-l .on{background:var(--brand-soft);color:var(--brand);font-weight:700;border-radius:10px;} .pk-l .on::after{content:"✓";margin-left:auto;padding-left:10px;} .pk-l p{text-align:center;color:var(--muted);padding:24px 0;margin:0;}
+  /* ===== พอดีจอมือถือทุกขนาด ===== */
+  html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
+  .screen{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);}
+  .modal-ov>*{max-height:100%;overflow-y:auto;}
+  .dx-tabs{flex-wrap:wrap;overflow:visible;} .dx-tabs button{flex:1 0 auto;padding:0 11px;}
+  /* หน้าใส่รหัส: แป้นตัวเลขยืดหดตามความสูงจอ เห็นปุ่ม ✓ เสมอ */
+  .app-body.keys{display:flex;flex-direction:column;} .app-body.keys>*{flex-shrink:0;}
+  .app-body.keys .keypad{flex:0 1 310px;min-height:206px;grid-auto-rows:1fr;} .app-body.keys .keypad button{padding:0;min-height:0;}
+  @media(max-width:640px),(max-height:500px){
+    body{background:var(--bg);} .shell{padding:0;max-width:100%;} .demo-head,.caption{display:none;}
+    .phone{padding:0;border-radius:0;width:100%;box-shadow:none;} .screen{border-radius:0;height:100vh;height:100dvh;}
+    .app-body{padding-left:max(16px,calc((100% - 640px)/2));padding-right:max(16px,calc((100% - 640px)/2));}
+  }
+  @media(max-width:340px){
+    .app-body{padding-left:12px;padding-right:12px;} .modal-ov{padding:14px;} .hub-btn{font-size:14.5px;padding-left:11px;padding-right:11px;gap:9px;} .btn{font-size:16.5px;padding:15px 10px;} .app-body.center .hub-btn small{font-size:11px;} .app-body.center .home-name{display:none;} .app-body.center .admin-link{padding:5px 0;font-size:12px;} .app-body.center{padding-top:8px;padding-bottom:6px;}
+  }
+  @media(max-height:700px){
+    .app-body.center{padding-top:10px;padding-bottom:10px;} .app-body.center>div:first-child{margin-bottom:8px!important;} .app-body.center>div:first-child>img{width:68px!important;height:68px!important;}
+    .app-body.center .hub-btn{padding-top:9px;padding-bottom:9px;margin-bottom:8px;} .app-body.center .note{margin:4px 0;padding-top:0;padding-bottom:0;} .app-body.center .admin-link{margin:0;padding:7px 4px;}
+    .app-body.keys{padding-top:12px;padding-bottom:12px;} .app-body.keys>.card{padding:10px 12px!important;} .app-body.keys>.card>div:first-child{width:44px!important;height:44px!important;font-size:22px!important;} .app-body.keys .code-display{margin:2px 0 0;min-height:44px;font-size:32px;line-height:44px;} .app-body.keys .btn{padding:12px;font-size:16px;margin-top:10px!important;}
+  }
+  @media(max-height:600px){
+    .app-body.center .home-name{display:none;} .app-body.center>div:first-child>img{width:56px!important;height:56px!important;border-radius:15px!important;} .app-body.center .hub-btn{padding-top:6px;padding-bottom:6px;margin-bottom:7px;}
+    .app-body.keys>.card>div:first-child{display:none!important;} .app-body.keys>.card{margin-bottom:9px;} .app-body.keys .keypad{gap:7px;} .app-body.keys .note{margin:6px 0 0;padding:0;font-size:12.5px;}
+    @media(max-height:530px){.app-body.center .hub-btn small{display:none;} .app-body.center .hub-btn .ic{width:36px;height:36px;} .app-body.center .admin-link{padding:4px 0;} .app-body.center>div:first-child>img{width:46px!important;height:46px!important;}}
+    .hdr{min-height:50px;padding-top:6px;padding-bottom:6px;}
+  }
+  /* มือถือแนวนอน: ช่องรหัสอยู่ซ้าย แป้นอยู่ขวา · หน้าแรกปุ่มเป็น 2 คอลัมน์ */
+  @media(max-height:500px) and (orientation:landscape){
+    .app-body.keys{display:grid;grid-template-columns:1fr 1.15fr;grid-template-rows:auto auto 1fr;gap:0 14px;} .app-body.keys .keypad{grid-column:2;grid-row:1/4;min-height:0;height:100%;} .app-body.keys>.card,.app-body.keys>.btn,.app-body.keys>.note{grid-column:1;}
+    .app-body.center{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;align-content:center;} .app-body.center::before,.app-body.center::after{display:none;} .app-body.center>div,.app-body.center>#notifBtn{grid-column:1/3;} .app-body.center{padding-top:4px;padding-bottom:4px;} .app-body.center>div:first-child{margin-bottom:4px!important;}
+    .app-body>div:first-child>div[style*="56px"],.app-body>div:first-child>div[style*="62px"]{font-size:34px!important;margin-bottom:0!important;} .app-body:not(.keys):not(.center)>.btn{padding:11px;}
+  }
 </style>
 </head>
 <body>
@@ -2644,7 +2683,7 @@ function doCheckin(){const mk=currentMealWindow();
       if(dup){ciResult={status:'dup',meal:mk};}
       else{ciAdd(thNow().date,mk);apiPost('checkin',{date:thNow().date,meal:mk});try{localStorage.setItem(key,'1');}catch(e){}ciResult={status:'ok',meal:mk};}}}
   go('checkin');}
-const APP_VERSION='7.4.2';
+const APP_VERSION='7.5';
 function baseUrl(){return location.href.split('?')[0].split('#')[0];}
 /* เมนูวันนี้ — แสดงตามช่วงเวลา (เวลาไทย): ≤08:00 ทั้ง 3 คาบ · ≤13:00 เที่ยง+เย็น · ≤18:00 เย็น · หลัง 18:00 วันถัดไป */
 function todayMenuInfo(){const n=thNow();let meals=['breakfast','lunch','dinner'],nextDay=false;
@@ -2944,7 +2983,7 @@ window.addEventListener('popstate',function(e){
   try{history.pushState({d:navStack.length},'');}catch(e2){}
   render();
 });
-function render(){const map={home:renderHome,empSearch:renderEmpSearch,adminPin:renderAdminPin,adminPinSet:renderAdminPinSet,adminHub:renderAdminHub,adminMenu:renderAdminMenu,adminDash:renderAdminDash,adminData:renderAdminData,adminEmp:renderAdminEmp,adminQR:renderAdminQR,adminDeadline:renderAdminDeadline,adminFeedback:renderAdminFeedback,checkin:renderCheckin,todayMenu:renderTodayMenu,appMenu:renderAppMenu,userCode:renderUserCode,userReg:renderUserReg,userDone:renderUserDone,regClosed:renderRegClosed,fbCode:renderFbCode,fbForm:renderFbForm,fbDone:renderFbDone,myRegCode:renderMyRegCode,myRegView:renderMyRegView,userHelp:renderUserHelp,gameCode:renderGameCode,gameNoReg:renderGameNoReg};setTop();body().className='app-body'+(screen==='home'?' center':'');(map[screen]||renderHome)();}
+function render(){const map={home:renderHome,empSearch:renderEmpSearch,adminPin:renderAdminPin,adminPinSet:renderAdminPinSet,adminHub:renderAdminHub,adminMenu:renderAdminMenu,adminDash:renderAdminDash,adminData:renderAdminData,adminEmp:renderAdminEmp,adminQR:renderAdminQR,adminDeadline:renderAdminDeadline,adminFeedback:renderAdminFeedback,checkin:renderCheckin,todayMenu:renderTodayMenu,appMenu:renderAppMenu,userCode:renderUserCode,userReg:renderUserReg,userDone:renderUserDone,regClosed:renderRegClosed,fbCode:renderFbCode,fbForm:renderFbForm,fbDone:renderFbDone,myRegCode:renderMyRegCode,myRegView:renderMyRegView,userHelp:renderUserHelp,gameCode:renderGameCode,gameNoReg:renderGameNoReg};setTop();body().className='app-body'+(screen==='home'?' center':/^(userCode|myRegCode|fbCode|gameCode|adminPin|adminPinSet)$/.test(screen)?' keys':'');(map[screen]||renderHome)();}
 function setTop(){const titles={empSearch:'ค้นหาพนักงาน',adminPin:'เข้าสู่ระบบผู้ดูแล',adminPinSet:'ตั้งค่า PIN',adminHub:'ผู้ดูแลระบบ',adminMenu:'จัดเมนู',adminDash:'แดชบอร์ด',adminData:'ข้อมูล & ส่งออก',adminEmp:'จัดการพนักงาน',adminQR:'QR เช็คอิน',adminFeedback:'ข้อเสนอแนะ',adminDeadline:'ตั้งเวลาปิดรับ',checkin:'เช็คอินโรงอาหาร',todayMenu:'เมนูอาหาร',appMenu:'เกี่ยวกับแอป',userCode:'ลงทะเบียน',userReg:'ลงทะเบียน',userDone:'สำเร็จ',regClosed:'ลงทะเบียน',fbCode:'ข้อเสนอแนะ',fbForm:'ให้คะแนน & ข้อเสนอแนะ',fbDone:'ขอบคุณ',myRegCode:'ตรวจสอบสิทธิ์',myRegView:'ตรวจสอบสิทธิ์',userHelp:'วิธีใช้งาน',gameCode:'เกม',gameNoReg:'เกม'};
   const backTo={empSearch:'home',adminPin:'home',adminPinSet:'adminHub',adminHub:'home',adminMenu:'adminHub',adminDash:'adminHub',adminData:'adminHub',adminEmp:'adminHub',adminQR:'adminHub',checkin:'home',todayMenu:'home',appMenu:'home',userCode:'home',userReg:'home',userDone:'home',regClosed:'home',fbCode:'home',fbForm:'home',fbDone:'home',userHelp:'home'};
   if(screen==='home'){hdrEl().className='hdr';hdrEl().innerHTML=`<div class="bm"><img src="${LOGO_CO}"></div><div><div class="bt">โรงครัวมิตรลาว</div><div class="bs">ลงทะเบียนรับประทานอาหาร</div></div><button class="nav" style="margin-left:auto;font-size:21px" onclick="go('appMenu')">☰</button>`;return;}
@@ -2964,7 +3003,7 @@ function renderHome(){const balloon=menuBalloon();const _hl=hoursLeft();const dl
   </div>
   <button class="hub-btn hub-primary" onclick="startUser()"><span class="ic">📝</span><span>ลงทะเบียนรับประทานอาหาร<small>สำหรับพนักงาน · ใส่รหัสของคุณ</small></span></button>
   <button class="hub-btn" onclick="myRegCode='';go('myRegCode')"><span class="ic ic-blue">🔍</span><span>ตรวจสอบสิทธิ์<small>ใส่รหัส · ดูว่าลงทาน/ไม่ทาน วันไหนบ้าง</small></span></button>
-  <button class="hub-btn" onclick="fbCode='';go('fbCode')"><span class="ic ic-amber">💬</span><span>ข้อเสนอแนะ / ให้คะแนน<small>ประเมินความพึงพอใจอาหารโรงครัว</small></span></button>
+  <button class="hub-btn" onclick="fbCode='';go('fbCode')"><span class="ic ic-amber">⭐</span><span>ข้อเสนอแนะ / ให้คะแนน<small>ประเมินความพึงพอใจอาหารโรงครัว</small></span></button>
   <button class="hub-btn" onclick="openGame()"><span class="ic ic-blue" style="overflow:hidden"><img src="chef.png" alt="" style="width:31px;height:40px;object-fit:contain"></span><span>เกม<small>${GAME_NEED_REG?'ลงทะเบียนอาหารแล้วเล่นได้เลย':'มีหลายเกม · แข่งอันดับประจำเดือน'}</small></span></button>
   <div class="note"><span style="color:${regOpen()?(_hl>0&&_hl<=6?'var(--neg)':'var(--amber)'):'var(--neg)'};font-weight:700">${dlTxt}</span></div>
   <button id="notifBtn" class="admin-link" style="color:var(--brand);font-weight:800" onclick="nsSubscribe()">🔔 เปิดการแจ้งเตือน (เด้งเตือนเมื่อมีเมนู / ใกล้หมดเวลา)</button>
@@ -3164,8 +3203,8 @@ function renderAdminHub(){const S=dxStatus(),N=employees.length,D=dxDays(),t=D.f
     +(todo?'<div class="hb-t"><p>'+todo[0]+'</p><button onclick="'+todo[2]+'">'+todo[1]+'</button></div>':'')+'</section>'
   +'<div class="hb-2"><button onclick="hubMenu()"><i>🍽️</i>จัดเมนู<small>เพิ่ม แก้ไข ประกาศ</small></button><button onclick="hubDash(\'home\')"><i>📊</i>แดชบอร์ด<small>ยอดทาน หน่วยงาน แนวโน้ม</small></button></div>'
   +'<div class="hb-l">'+hubRow('⏰','ic-blue','เวลาปิดรับลงทะเบียน',(op?'ปิดรับ ':'ปิดไปแล้ว ')+regDlText(),"go('adminDeadline')")+'</div>'
-  +'<h3 class="hb-h">รายงาน</h3><div class="hb-l">'+hubRow('📋','ic-amber','ส่งออก Excel','การลงทะเบียน และรายชื่อคนไม่ลง',"go('adminData')")+hubRow('💬','ic-amber','ข้อเสนอแนะพนักงาน','คะแนนและความเห็นรอบนี้ (ไม่แสดงชื่อ)',"go('adminFeedback')")+'</div>'
-  +'<h3 class="hb-h">ตั้งค่า</h3><div class="hb-l">'+hubRow('👥','ic-blue','พนักงาน','ทั้งหมด '+N+' คน · เพิ่ม หรือ ลบ',"empMgmtMode='add';empDelQ='';empFormReset();go('adminEmp')")+hubRow('🧾','ic-blue','QR หน้าโรงอาหาร','พิมพ์ให้สแกนยืนยันว่ามาทานจริง',"go('adminQR')")+hubRow('🔑','ic-slate','เปลี่ยน PIN','ใช้เฉพาะในเครื่องนี้',"npNew='';npConfirm='';npStage='new';go('adminPinSet')")+'</div>'
+  +'<h3 class="hb-h">รายงาน</h3><div class="hb-l">'+hubRow('📋','ic-amber','ส่งออก Excel','การลงทะเบียน และรายชื่อคนไม่ลง',"go('adminData')")+hubRow('⭐','ic-amber','ข้อเสนอแนะพนักงาน','คะแนนและความเห็นรอบนี้ (ไม่แสดงชื่อ)',"go('adminFeedback')")+'</div>'
+  +'<h3 class="hb-h">ตั้งค่า</h3><div class="hb-l">'+hubRow('👥','ic-blue','พนักงาน','ทั้งหมด '+N+' คน · เพิ่ม หรือ ลบ',"empMgmtMode='add';empDelQ='';empFormReset();go('adminEmp')")+hubRow('📱','ic-blue','QR หน้าโรงอาหาร','พิมพ์ให้สแกนยืนยันว่ามาทานจริง',"go('adminQR')")+hubRow('🔑','ic-slate','เปลี่ยน PIN','ใช้เฉพาะในเครื่องนี้',"npNew='';npConfirm='';npStage='new';go('adminPinSet')")+'</div>'
   +'<details class="hb-d"><summary>ล้างข้อมูล<small>แตะเพื่อเปิด ใช้เมื่อจำเป็นเท่านั้น</small></summary><div class="hb-l">'+hubRow('🧹','ic-red','ล้างประวัติรอบเก่า','ทำเดือนละครั้งให้แอปเร็ว รอบนี้ไม่หาย','purgeHistoryAsk()')+hubRow('🗑️','ic-red','ล้างการลงทะเบียนรอบนี้','ลบแล้วกู้คืนไม่ได้ เมนูยังอยู่','clearRegAsk()')+'</div></details>';
   if(apiEnabled()&&Date.now()-_hubSync>60000&&!moCount()){_hubSync=Date.now();apiGetState('slim').then(st=>{if(screen!=='adminHub'||moCount())return;applyStateFromAPI(st);const o=document.querySelector('.hb-d[open]'),y=body().scrollTop;if(document.querySelector('.modal-ov'))return;renderAdminHub();if(o)document.querySelector('.hb-d').open=true;body().scrollTop=y;}).catch(()=>{});}}
 /* ===== เปิด/ขยายเวลาลงทะเบียนพิเศษ: แอดมินเลือกวัน–เวลาปิดเอง (มีผลทุกเครื่อง + ตัวแจ้งเตือน) ===== */
@@ -3835,5 +3874,16 @@ setTimeout(function(){ if(!_bootDone){ _bootDone=true; try{ if(typeof render==='
   });
 })();
 </script>
+<script>
+/* รายการเลือกของแอปเอง แทนหน้าต่างเลือกของเครื่อง (มืดและยาว): เปิดจากล่างจอ ค้นหาได้ */
+function pkUp(root){(root||document).querySelectorAll('select:not([data-pk])').forEach(s=>{s.dataset.pk=1;s.style.display='none';const b=document.createElement('button');b.type='button';b.className='pk-b';const show=()=>{const o=s.options[s.selectedIndex];b.innerHTML='<span></span><em>▾</em>';b.firstChild.textContent=o?o.text:'';b.classList.toggle('none',!s.value);};show();b.onclick=()=>pkOpen(s,show);s.after(b);});}
+function pkOpen(s,done){document.querySelectorAll('.pk-ov').forEach(x=>x.remove());const prev=s.previousElementSibling,O=[...s.options].filter(o=>o.value!==''),none=[...s.options].find(o=>o.value===''),title=none?none.text.replace(/[—-]/g,'').trim():(prev&&prev.textContent.trim()||'เลือก');
+  const ov=document.createElement('div');ov.className='modal-ov pk-ov';ov.innerHTML='<div class="pk" role="dialog" aria-modal="true"><div class="pk-h"><b></b><button type="button" aria-label="ปิด">✕</button></div>'+(O.length>8?'<input class="pk-q" type="search" placeholder="พิมพ์เพื่อค้นหา" autocomplete="off">':'')+'<div class="pk-l"></div></div>';
+  const L=ov.querySelector('.pk-l'),q=ov.querySelector('.pk-q');ov.querySelector('b').textContent=title;ov.querySelector('.pk').setAttribute('aria-label',title);
+  const draw=()=>{const t=q?q.value.trim().toLowerCase():'';L.innerHTML='';O.filter(o=>o.text.toLowerCase().includes(t)).forEach(o=>{const b=document.createElement('button');b.type='button';if(o.value===s.value)b.className='on';b.textContent=o.text;b.onclick=()=>{ov.remove();if(s.value!==o.value){s.value=o.value;done();s.dispatchEvent(new Event('change'));}};L.append(b);});if(!L.firstChild)L.innerHTML='<p>ไม่พบที่ค้นหา</p>';};
+  draw();if(q)q.oninput=draw;ov.onclick=e=>{if(e.target===ov)ov.remove();};ov.querySelector('.pk-h button').onclick=()=>ov.remove();document.querySelector('.screen').append(ov);const on=L.querySelector('.on');if(on)L.scrollTop=on.offsetTop-L.offsetTop-90;}
+new MutationObserver(()=>pkUp(document.querySelector('.screen'))).observe(document.querySelector('.screen'),{childList:true,subtree:true});pkUp();
+</script>
+<script src="icons.js"></script>
 </body>
 </html>

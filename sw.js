@@ -1,5 +1,5 @@
-const CACHE='canteen-v80';
-const ASSETS=['./','index.html','game.html','chef.png','manifest.json','icon-192.png','icon-512.png'];
+const CACHE='canteen-v81';
+const ASSETS=['./','index.html','game.html','chef.png','icons.js','icons.webp','manifest.json','icon-192.png','icon-512.png'];
 /* ดึงแบบข้าม HTTP cache ของเบราว์เซอร์เสมอ กันไฟล์เก่าค้าง ผู้ใช้ไม่ต้องล้างแคชเอง */
 function fresh(url){return new Request(url,{cache:'reload'});}
 self.addEventListener('install',e=>{e.waitUntil(

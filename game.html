@@ -118,12 +118,21 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 .big2{padding:14px 12px}.big2 .e{width:62px}.big2 b{font-size:18px}.big2 .mute,.big2 .sc{display:block}.big2 .sc{color:var(--g);font-weight:700;font-size:14px;margin-top:2px}
 .scr{padding-bottom:84px!important}.scr .bub{background:#fff;border:1px solid var(--line)}.scr .bub::before{border-right-color:#fff}
 @media (prefers-reduced-motion:reduce){.chef img,.pot,.drop,.sw span{animation:none!important}}
+
+.em{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.25em;flex:none;background:url(icons.webp) 0 0/1000% 1000% no-repeat;}
+/* ===== พอดีจอมือถือทุกขนาด ===== */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+@media (max-height:700px){.box>#oG{position:sticky;bottom:0;z-index:2;box-shadow:0 -6px 10px 4px #fff,0 8px 0 6px #fff}.box:has(.ing) .say .chef,.box:has(.krs) .say .chef{display:none}.box:has(.ing) .bub::before,.box:has(.krs) .bub::before{display:none}.box>img:first-child{width:48px;height:48px}.box .ing img{width:36px;height:36px}.box .brg{margin-top:5px}.brg em{display:inline-block;font-size:18px;margin-right:4px}}
+@media (max-height:640px){#ov{padding:10px}.box{padding:13px 16px}.box h1{font-size:21px}.box .ing{margin:7px 0;gap:4px}.box .btn{padding:11px;margin-top:7px}.box .say{margin:6px 0 2px}.box .krs{margin:5px 0}.gv{height:130px}.gt{min-height:62px;font-size:16px}#gd{gap:14px;padding:10px}.gbox{padding:14px}}
+@media (max-width:330px){.scr{padding-left:12px;padding-right:12px}.top{margin-left:-12px;margin-right:-12px}h1{font-size:22px}.gr{gap:6px}.lv.big2{gap:8px;padding:11px 9px}.big2 .e{width:48px}.big2 .e img{width:46px;height:46px}.big2 b{font-size:16.5px}.big2 .go{padding:9px;font-size:14px}#hud{gap:7px;padding:8px;font-size:14px}#need{font-size:12.5px;gap:3px;padding:5px 3px}#need span{padding:2px 3px}.kn{font-size:14px}.kt{font-size:12px}.ks button{font-size:11.5px}.ks.k5 button{font-size:10px}.tabs button{font-size:13px}.krs b{min-width:70px;font-size:13.5px}.bts button{font-size:11px}}
+#rot{display:none}
+@media (orientation:landscape) and (max-height:480px){#play:not(.hide) #rot{display:flex;position:absolute;inset:0;z-index:20;background:var(--navy);color:#fff;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:19px;font-weight:700;padding:20px}#rot span{font-size:44px;line-height:1.3}}
 </style>
 </head>
 <body>
 <div id="app">
   <div class="scr" id="menu"></div>
-  <div id="play" class="hide">
+  <div id="play" class="hide"><div id="rot"><span>📱</span>หมุนมือถือเป็นแนวตั้งเพื่อเล่น</div>
     <div id="hud"><span id="hHeart" aria-label="หัวใจ"></span><span id="hTime"></span><span class="sp"></span><span id="hScore"></span><button id="bPause" aria-label="หยุดเกม">❚❚</button></div>
     <div id="need"></div>
     <div id="cvw"><canvas id="cv"></canvas><div id="st" class="hide"></div><div id="bar" class="hide"></div><div id="sb" class="hide" aria-hidden="true"></div><div id="ov" class="hide"></div><canvas id="fx"></canvas><div id="chr" aria-live="polite"></div></div>
@@ -223,7 +232,7 @@ const food=(k,z)=>IM[k].complete&&IM[k].naturalWidth?spr('f'+k+z,z,z,g=>g.drawIm
 const txt=(id,v)=>{const e=$(id);if(e.textContent!==v)e.textContent=v;};
 function beep(f,d,type){if(db.mute)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=type||'triangle';o.frequency.value=f;g.gain.setValueAtTime(.12,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d);}catch(e){}}
 function size(){const r=$('cvw').getBoundingClientRect(),k=DK=Math.min(2,window.devicePixelRatio||1);if(!r.width)return;SP={};CR=r;const f=W?r.width/W:1;W=r.width;H=r.height-LIFT;cv.width=Math.round(W*k);cv.height=Math.round(r.height*k);cx.setTransform(k,0,0,k,0,0);if(G){G.x*=f;G.tx*=f;G.it.forEach(o=>o.x*=f);draw();}}
-window.addEventListener('resize',size);   /* เกมระเบิดวาดใหม่เองทุกเฟรม */
+window.addEventListener('resize',size);matchMedia('(orientation:landscape) and (max-height:480px)').addEventListener('change',e=>{if(e.matches&&!$('play').classList.contains('hide'))$('bPause').click();});   /* เกมระเบิดวาดใหม่เองทุกเฟรม */
 function start(i){show(true);G=null;$('bar').classList.add('hide');$('sb').classList.add('hide');LIFT=Math.max(130,Math.min(190,Math.round($('play').clientHeight*.21)));size();const l=LV[i];G={i,l,got:{},x:W/2,tx:W/2,it:[],pop:[],t:l.t,hp:3,s:0,combo:0,dbl:0,fev:0,fever:0,mag:0,shd:0,sq:0,bits:[],sp:.3,on:false,end:false,shake:0};
   Object.keys(l.need).forEach(k=>G.got[k]=0);hud();draw();
   $('ov').classList.remove('hide');
@@ -809,5 +818,6 @@ function skTap(e){const b=e.target.closest('button');if(!b||b.disabled||!Q||!Q.o
 
 hub();(function(){const all=Object.keys(GM).reverse();GAME=all.shift();push();const t=setInterval(()=>{if(busy)return;if(view!=='hub'||!all.length){clearInterval(t);return;}GAME=all.shift();push();},150);})();
 </script>
+<script src="icons.js"></script>
 </body>
 </html>
