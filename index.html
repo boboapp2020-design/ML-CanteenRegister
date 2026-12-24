@@ -2644,7 +2644,7 @@ function doCheckin(){const mk=currentMealWindow();
       if(dup){ciResult={status:'dup',meal:mk};}
       else{ciAdd(thNow().date,mk);apiPost('checkin',{date:thNow().date,meal:mk});try{localStorage.setItem(key,'1');}catch(e){}ciResult={status:'ok',meal:mk};}}}
   go('checkin');}
-const APP_VERSION='7.4';
+const APP_VERSION='7.4.1';
 function baseUrl(){return location.href.split('?')[0].split('#')[0];}
 /* เมนูวันนี้ — แสดงตามช่วงเวลา (เวลาไทย): ≤08:00 ทั้ง 3 คาบ · ≤13:00 เที่ยง+เย็น · ≤18:00 เย็น · หลัง 18:00 วันถัดไป */
 function todayMenuInfo(){const n=thNow();let meals=['breakfast','lunch','dinner'],nextDay=false;
@@ -3092,8 +3092,8 @@ function gameMay(code){return !userMenuReady()||regBlocked(code)||Object.values(
 let _gameChk=false;
 function gameEnter(e){const ok=()=>{try{localStorage.setItem('canteen_game_me',JSON.stringify({code:e.code,name:e.name,unit:e.unit}));}catch(x){toast('เครื่องนี้บันทึกข้อมูลไม่ได้ เปิดเกมไม่ได้');return;}location.href='game.html';};
   if(gameMay(e.code)){ok();return;}if(!apiEnabled()){go('gameNoReg');return;}if(_gameChk)return;_gameChk=true;toast('กำลังตรวจการลงทะเบียน…');
-  apiGetState('slim').then(st=>{_gameChk=false;if(!moCount())applyStateFromAPI(st);if(gameMay(e.code))ok();else go('gameNoReg');}).catch(()=>{_gameChk=false;toast('ตรวจการลงทะเบียนไม่ได้ เช็กอินเทอร์เน็ตแล้วลองใหม่');});}
-function renderGameNoReg(){const op=regOpen()&&userMenuReady();body().innerHTML='<div class="card" style="text-align:center;padding:26px 18px"><div style="font-size:56px;line-height:1.2">🍽️</div><h2 style="font-size:20px;margin:8px 0;color:var(--brand)">ลงทะเบียนอาหารก่อน<br>ถึงเล่นเกมได้</h2><p style="color:var(--ink2);font-size:15.5px;line-height:1.7;margin:0">'+(op?'รหัสนี้ยังไม่ได้ลงทะเบียนอาหารรอบนี้ ลงเสร็จแล้วกลับมาเล่นได้ทันที':'รหัสนี้ไม่ได้ลงทะเบียนอาหารรอบนี้ และปิดรับแล้ว ลงทะเบียนรอบหน้าแล้วค่อยกลับมาเล่นนะ')+'</p></div>'+(op?'<button class="btn btn-brand" onclick="startUser()">ลงทะเบียนอาหารเลย</button>':'')+'<button class="btn btn-ghost" onclick="gameCodeIn=\'\';go(\'gameCode\')">ใส่รหัสพนักงานอื่น</button><button class="btn btn-ghost" onclick="go(\'home\')">กลับหน้าแรก</button>';}
+  apiGetState('slim').then(st=>{_gameChk=false;if(!moCount())applyStateFromAPI(st);if(gameMay(e.code))ok();else{try{localStorage.removeItem('canteen_game_me');}catch(x){}go('gameNoReg');}}).catch(()=>{_gameChk=false;toast('ตรวจการลงทะเบียนไม่ได้ เช็กอินเทอร์เน็ตแล้วลองใหม่');});}
+function renderGameNoReg(){const op=regOpen()&&userMenuReady();body().innerHTML='<div class="card" style="text-align:center;padding:26px 18px"><div style="font-size:56px;line-height:1.2">🍽️</div><h2 style="font-size:min(20px,5vw);white-space:nowrap;margin:8px 0;color:var(--brand)">ลงทะเบียนอาหารก่อน ถึงเล่นเกมได้</h2><p style="color:var(--ink2);font-size:min(15.5px,4.2vw);white-space:nowrap;line-height:1.7;margin:0">'+(op?'ลงเสร็จแล้วกลับมาเล่นได้ทันที':'รอบนี้ปิดรับแล้ว ลงรอบหน้าแล้วมาเล่นนะ')+'</p></div>'+(op?'<button class="btn btn-brand" onclick="startUser()">ลงทะเบียนอาหารเลย</button>':'')+'<button class="btn btn-ghost" onclick="go(\'home\')">กลับหน้าแรก</button>';}
 function renderGameCode(){body().innerHTML=`<div class="card" style="text-align:center;padding-top:18px"><div style="width:62px;height:62px;border-radius:17px;background:var(--brand-soft);display:grid;place-items:center;font-size:30px;margin:0 auto 6px">🎮</div><div style="font-weight:700;font-size:18px">เกม · ใส่รหัสพนักงาน</div><div class="code-display" id="codeDisp">${gameCodeIn||'—'}</div></div>
   <div class="keypad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button onclick="keyGame('${n}')">${n}</button>`).join('')}<button class="act" onclick="keyGame('del')">⌫</button><button onclick="keyGame('0')">0</button><button class="act" onclick="keyGame('ok')">✓</button></div>
   <button class="btn btn-ghost" style="margin-top:12px" onclick="go('home')">กลับหน้าแรก</button>`;}
