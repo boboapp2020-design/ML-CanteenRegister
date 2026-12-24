@@ -257,6 +257,13 @@ OneSignalDeferred.push(async function(OneSignal){
   @media(max-width:340px){
     .app-body{padding-left:12px;padding-right:12px;} .modal-ov{padding:14px;} .hub-btn{font-size:14.5px;padding-left:11px;padding-right:11px;gap:9px;} .btn{font-size:16.5px;padding:15px 10px;} .app-body.center .hub-btn small{font-size:11px;} .app-body.center .home-name{display:none;} .app-body.center .admin-link{padding:5px 0;font-size:12px;} .app-body.center{padding-top:8px;padding-bottom:6px;}
   }
+  .uh{min-height:100%;display:flex;flex-direction:column;gap:10px;box-sizing:border-box}.uh ol{flex:1;list-style:none;margin:0;padding:2px 14px;background:#fff;border:1px solid var(--line,#dbe5f1);border-radius:18px;display:flex;flex-direction:column}
+  .uh li{flex:1 1 auto;display:flex;align-items:center;gap:13px;padding:7px 0}.uh li+li{border-top:1px solid #e8eef6}.ui{position:relative;flex:none;width:44px;height:44px;border-radius:14px;background:#eaf4fd;display:grid;place-items:center;font-size:23px}.ui em{position:absolute;left:-8px;top:-8px;width:19px;height:19px;border-radius:50%;background:#062F6E;color:#fff;font:800 11.5px/19px inherit;font-size:11.5px;line-height:19px;font-style:normal;font-weight:800;text-align:center}
+  .ut{flex:1;min-width:0}.ut b{display:block;font-size:15.5px;line-height:1.45}.ut>span{display:block;font-size:13px;line-height:1.45;color:var(--muted)}.ut i{font-style:normal}.ut .y{color:var(--pos)}.ut .x{color:var(--neg)}.uh p{margin:0;font-size:12.5px;line-height:1.5;color:var(--muted);text-align:center}.uh .btn{margin:0;flex:none}
+  @media(max-height:640px){.uh{gap:7px}.uh li{padding:4px 0;gap:11px}.ui{width:36px;height:36px;border-radius:12px;font-size:19px}.ut b{font-size:14.5px;line-height:1.35}.ut>span{font-size:12px;line-height:1.35}.uh .btn{padding-top:10px;padding-bottom:10px}}
+  @media(max-width:300px){.uh p{display:none}}
+  @media(max-height:570px){.uh p{display:none}.uh li{padding:2px 0}.ui{width:30px;height:30px;font-size:16px}}
+  @media(max-height:440px) and (min-width:560px){.uh ol{display:grid;grid-template-columns:1fr 1fr;column-gap:18px}.uh li:nth-child(2){border-top:0}}
   @media(max-height:700px){
     .app-body.center{padding-top:10px;padding-bottom:10px;} .app-body.center>div:first-child{margin-bottom:8px!important;} .app-body.center>div:first-child>img{width:68px!important;height:68px!important;}
     .app-body.center .hub-btn{padding-top:9px;padding-bottom:9px;margin-bottom:8px;} .app-body.center .note{margin:4px 0;padding-top:0;padding-bottom:0;} .app-body.center .admin-link{margin:0;padding:7px 4px;}
@@ -2683,7 +2690,7 @@ function doCheckin(){const mk=currentMealWindow();
       if(dup){ciResult={status:'dup',meal:mk};}
       else{ciAdd(thNow().date,mk);apiPost('checkin',{date:thNow().date,meal:mk});try{localStorage.setItem(key,'1');}catch(e){}ciResult={status:'ok',meal:mk};}}}
   go('checkin');}
-const APP_VERSION='7.5.1';
+const APP_VERSION='7.5.2';
 function baseUrl(){return location.href.split('?')[0].split('#')[0];}
 /* เมนูวันนี้ — แสดงตามช่วงเวลา (เวลาไทย): ≤08:00 ทั้ง 3 คาบ · ≤13:00 เที่ยง+เย็น · ≤18:00 เย็น · หลัง 18:00 วันถัดไป */
 function todayMenuInfo(){const n=thNow();let meals=['breakfast','lunch','dinner'],nextDay=false;
@@ -2958,14 +2965,19 @@ function askPIN(title,msg,cb){const o=document.createElement('div');o.className=
 /* ===== การนำทาง (navigation) — ใช้ stack เดียวเป็นแหล่งความจริง กันหน้าจอเด้งไปมา ===== */
 let navStack=['home'];
 const BACK_TO={adminDeadline:'adminHub',adminFeedback:'adminHub',empSearch:'home',adminPin:'home',adminPinSet:'adminHub',adminHub:'home',adminMenu:'adminHub',adminDash:'adminHub',adminData:'adminHub',adminEmp:'adminHub',adminQR:'adminHub',checkin:'home',todayMenu:'home',appMenu:'home',userCode:'home',userReg:'home',userDone:'home',regClosed:'home',fbCode:'home',fbForm:'home',fbDone:'home',userHelp:'home'};
+/* ประวัติของเบราว์เซอร์ต้องลึกเท่ากับหน้าที่เปิดอยู่เสมอ: หน้าแรก=1 หน้าย่อย=2 ป๊อปอัป/วันลงทะเบียนถัดไป=+1
+   ปุ่มถอยหลังจึงไล่กลับถึงหน้าแรกก่อนทุกครั้ง แล้วถอยอีกทีถึงออกจากแอป */
+const navChain=s=>s==='home'?['home']:[...navChain(BACK_TO[s]||'home'),s];
+const navOv=()=>document.querySelectorAll('.modal-ov,.lightbox');
+let _hd=1,_trav=false,_popping=false;
+function regBefore(){if(screen!=='userReg')return 0;let n=0,i=regDayIdx;while((i=prevRegDay(i))>=0)n++;return n;}
+function navDepth(){return navStack.length+regBefore()+navOv().length;}
+function syncHist(){if(_trav||_popping)return;const t=navDepth();if(t<_hd){_trav=true;history.go(t-_hd);return;}try{while(_hd<t){history.pushState({d:_hd+1},'');_hd++;}}catch(e){}}
 function go(s){
-  document.querySelectorAll('.modal-ov,.lightbox').forEach(x=>x.remove());
+  navOv().forEach(x=>x.remove());
   if(screen==='adminDash'&&s!=='adminDash')stopDashPoll();
-  if(s==='home'){navStack=['home'];screen='home';try{history.pushState({d:1},'');}catch(e){}render();return;}
-  if(s===screen){render();return;}
-  navStack.push(s);screen=s;
-  try{history.pushState({d:navStack.length},'');}catch(e){}
-  render();
+  screen=s;navStack=navChain(s);
+  render();syncHist();
 }
 /* ปุ่มย้อนกลับ ‹ ด้านล่าง — บนหน้าลงทะเบียนวันที่ >1 ให้ย้อนไปแก้วันก่อนหน้า ไม่ใช่หลุดออกหน้าแรก */
 function smartBack(){
@@ -2974,15 +2986,20 @@ function smartBack(){
   go(BACK_TO[screen]||'home');
 }
 function safeScreen(s){if(!s)return 'home';if((s==='userReg'||s==='userDone')&&!currentUser)return 'home';if((s==='fbForm'||s==='fbDone')&&!fbUser)return 'home';return s;}
-try{history.replaceState({d:1},'');}catch(e){}
+try{if(history.state&&history.state.d>1)_hd=history.state.d;else history.replaceState({d:1},'');}catch(e){}
 window.addEventListener('popstate',function(e){
-  const ov=document.querySelector('.modal-ov,.lightbox');
-  if(ov){ov.remove();try{history.pushState({d:navStack.length},'');}catch(e2){}return;}
-  if(navStack.length>1)navStack.pop();
-  screen=safeScreen(navStack[navStack.length-1]);
-  try{history.pushState({d:navStack.length},'');}catch(e2){}
-  render();
+  _hd=(e.state&&e.state.d)||1;
+  if(_trav){_trav=false;syncHist();return;}
+  if(navDepth()<=_hd)return syncHist();
+  _popping=true;
+  try{let n=navOv();while(n.length&&navDepth()>_hd){n[n.length-1].remove();n=navOv();}
+    while(navDepth()>_hd&&screen==='userReg'&&regBefore()&&_hd>1)prevDay();
+    if(navDepth()>_hd)go(safeScreen(navChain(screen).slice(-2)[0]));
+  }finally{_popping=false;}
+  syncHist();
 });
+/* เปิดแอปมาที่หน้าอื่น (เช่น สแกน QR) ก็ให้มีหน้าแรกรองอยู่ข้างใต้ · ป๊อปอัปเปิด/ปิดให้ประวัติตามทัน */
+setTimeout(()=>{navStack=navChain(screen);syncHist();const b=document.querySelector('.screen');if(b)new MutationObserver(syncHist).observe(b,{childList:true});},0);
 function render(){const map={home:renderHome,empSearch:renderEmpSearch,adminPin:renderAdminPin,adminPinSet:renderAdminPinSet,adminHub:renderAdminHub,adminMenu:renderAdminMenu,adminDash:renderAdminDash,adminData:renderAdminData,adminEmp:renderAdminEmp,adminQR:renderAdminQR,adminDeadline:renderAdminDeadline,adminFeedback:renderAdminFeedback,checkin:renderCheckin,todayMenu:renderTodayMenu,appMenu:renderAppMenu,userCode:renderUserCode,userReg:renderUserReg,userDone:renderUserDone,regClosed:renderRegClosed,fbCode:renderFbCode,fbForm:renderFbForm,fbDone:renderFbDone,myRegCode:renderMyRegCode,myRegView:renderMyRegView,userHelp:renderUserHelp,gameCode:renderGameCode,gameNoReg:renderGameNoReg};setTop();body().className='app-body'+(screen==='home'?' center':/^(userCode|myRegCode|fbCode|gameCode|adminPin|adminPinSet)$/.test(screen)?' keys':'');(map[screen]||renderHome)();}
 function setTop(){const titles={empSearch:'ค้นหาพนักงาน',adminPin:'เข้าสู่ระบบผู้ดูแล',adminPinSet:'ตั้งค่า PIN',adminHub:'ผู้ดูแลระบบ',adminMenu:'จัดเมนู',adminDash:'แดชบอร์ด',adminData:'ข้อมูล & ส่งออก',adminEmp:'จัดการพนักงาน',adminQR:'QR เช็คอิน',adminFeedback:'ข้อเสนอแนะ',adminDeadline:'ตั้งเวลาปิดรับ',checkin:'เช็คอินโรงอาหาร',todayMenu:'เมนูอาหาร',appMenu:'เกี่ยวกับแอป',userCode:'ลงทะเบียน',userReg:'ลงทะเบียน',userDone:'สำเร็จ',regClosed:'ลงทะเบียน',fbCode:'ข้อเสนอแนะ',fbForm:'ให้คะแนน & ข้อเสนอแนะ',fbDone:'ขอบคุณ',myRegCode:'ตรวจสอบสิทธิ์',myRegView:'ตรวจสอบสิทธิ์',userHelp:'วิธีใช้งาน',gameCode:'เกม',gameNoReg:'เกม'};
   const backTo={empSearch:'home',adminPin:'home',adminPinSet:'adminHub',adminHub:'home',adminMenu:'adminHub',adminDash:'adminHub',adminData:'adminHub',adminEmp:'adminHub',adminQR:'adminHub',checkin:'home',todayMenu:'home',appMenu:'home',userCode:'home',userReg:'home',userDone:'home',regClosed:'home',fbCode:'home',fbForm:'home',fbDone:'home',userHelp:'home'};
@@ -3130,7 +3147,7 @@ function openGame(){let me=null;try{me=JSON.parse(localStorage.getItem('canteen_
 const GAME_NEED_REG=false;   /* true = ต้องลงทะเบียนอาหารก่อนถึงเล่นเกมได้ (แก้คู่กับ GAME_NEED_REG ใน Code.gs) */
 function gameMay(code){return !GAME_NEED_REG||!userMenuReady()||regBlocked(code)||Object.values(registrations[code]||{}).some(r=>r&&Object.keys(r).length);}
 let _gameChk=false;
-function gameEnter(e){const ok=()=>{try{localStorage.setItem('canteen_game_me',JSON.stringify({code:e.code,name:e.name,unit:e.unit}));}catch(x){toast('เครื่องนี้บันทึกข้อมูลไม่ได้ เปิดเกมไม่ได้');return;}location.href='game.html';};
+function gameEnter(e){const ok=()=>{try{localStorage.setItem('canteen_game_me',JSON.stringify({code:e.code,name:e.name,unit:e.unit}));}catch(x){toast('เครื่องนี้บันทึกข้อมูลไม่ได้ เปิดเกมไม่ได้');return;}if(_hd>1)location.replace('game.html');else location.href='game.html';};
   if(gameMay(e.code)){ok();return;}if(!apiEnabled()){go('gameNoReg');return;}if(_gameChk)return;_gameChk=true;toast('กำลังตรวจการลงทะเบียน…');
   apiGetState('slim').then(st=>{_gameChk=false;if(!moCount())applyStateFromAPI(st);if(gameMay(e.code))ok();else{try{localStorage.removeItem('canteen_game_me');}catch(x){}go('gameNoReg');}}).catch(()=>{_gameChk=false;toast('ตรวจการลงทะเบียนไม่ได้ เช็กอินเทอร์เน็ตแล้วลองใหม่');});}
 function renderGameNoReg(){const op=regOpen()&&userMenuReady();body().innerHTML='<div class="card" style="text-align:center;padding:26px 18px"><div style="font-size:56px;line-height:1.2">🍽️</div><h2 style="font-size:min(20px,5vw);white-space:nowrap;margin:8px 0;color:var(--brand)">ลงทะเบียนอาหารก่อน ถึงเล่นเกมได้</h2><p style="color:var(--ink2);font-size:min(15.5px,4.2vw);white-space:nowrap;line-height:1.7;margin:0">'+(op?'ลงเสร็จแล้วกลับมาเล่นได้ทันที':'รอบนี้ปิดรับแล้ว ลงรอบหน้าแล้วมาเล่นนะ')+'</p></div>'+(op?'<button class="btn btn-brand" onclick="startUser()">ลงทะเบียนอาหารเลย</button>':'')+'<button class="btn btn-ghost" onclick="go(\'home\')">กลับหน้าแรก</button>';}
@@ -3814,17 +3831,15 @@ function imgStamp(){const d=new Date();const p=n=>String(n).padStart(2,'0');retu
 function saveCanvasJpg(cv){cv.toBlob(function(blob){if(!blob){toast('บันทึกไม่สำเร็จ');return;}const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='canteen-'+imgStamp()+'.jpg';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);toast('บันทึกภาพ JPG แล้ว 💾');},'image/jpeg',0.95);}
 function outputCanvas(cv,act){if(act==='save')saveCanvasJpg(cv);else shareCanvas(cv);}
 
-function renderUserHelp(){body().innerHTML=`<div class="card"><div class="sec-title">📖 วิธีใช้งาน (สำหรับพนักงาน)</div><ol style="padding-left:20px;line-height:1.95;font-size:15px;margin:6px 0 0">
-  <li>ที่หน้าแรก กดปุ่ม <b>“ลงทะเบียนรับประทานอาหาร”</b></li>
-  <li>ใส่ <b>รหัสพนักงาน</b> แล้วกด <b>✓</b><br><span style="color:var(--muted);font-size:13px">(จำรหัสไม่ได้ กด “ค้นหาชื่อ” ได้)</span></li>
-  <li><b>สิทธิ์การใช้งาน</b> ระบบรู้จากรหัสอัตโนมัติ<br>• พนักงาน<b>ระดับ 4 ขึ้นไป</b> — ได้ <b>3 คาบ</b> (เช้า · เที่ยง · เย็น)<br>• พนักงาน<b>รายวัน - ระดับ 3</b> — ได้สิทธิ์<b>คาบเที่ยง</b><br><span style="color:var(--muted);font-size:13px">หน้าจอจะแสดงเฉพาะคาบที่มีสิทธิ์</span></li>
-  <li>กดเลือก <span style="color:var(--pos);font-weight:800">ทาน</span> หรือ <span style="color:var(--neg);font-weight:800">ไม่ทาน</span> ให้ครบทุกคาบ แล้วกด <b>“ยืนยัน”</b> ทำจนครบทุกวัน จะขึ้น <b>“ลงทะเบียนสำเร็จ”</b></li>
-  <li>ลงทะเบียนได้ <b>1 ครั้งต่อรอบ</b> · รอบนี้ปิดรับ <b>${regDlText()}</b></li>
-  <li>เมื่อมาทานจริง <b>สแกน QR หน้าโรงอาหาร</b>ทุกครั้ง เพื่อยืนยันการใช้สิทธิ์</li>
-</ol></div>
-<div class="card"><div class="sec-title">💡 เกร็ดเพิ่มเติม</div><div style="font-size:14px;line-height:1.9">• แตะ<b>รูปอาหาร</b>เพื่อดูภาพใหญ่ · กด <b>“‹ กลับไปแก้ไข”</b> เพื่อย้อนแก้วันก่อนหน้า<br>• อยากให้คะแนน/แนะนำอาหาร กด <b>“ข้อเสนอแนะ”</b> ที่หน้าแรก (1 ครั้งต่อรอบ)</div></div>
-<button class="btn btn-brand" onclick="startUser()">เริ่มลงทะเบียนเลย →</button>
-<button class="btn btn-ghost" onclick="go('home')">กลับหน้าแรก</button>`;}
+/* วิธีใช้งาน: 6 ขั้น จบในจอเดียว แถวยืดหดตามความสูงจอ */
+function renderUserHelp(){const S=[
+  ['📝','กด “ลงทะเบียนรับประทานอาหาร”','ปุ่มสีน้ำเงินที่หน้าแรก'],
+  ['🔢','ใส่รหัสพนักงาน แล้วกด ✓','จำรหัสไม่ได้ กด “ค้นหาชื่อ”'],
+  ['🍽️','เลือก <i class="y">ทาน</i> หรือ <i class="x">ไม่ทาน</i> ทุกคาบ','ระดับ 4+ ได้ 3 คาบ · รายวัน–ระดับ 3 ได้เที่ยง'],
+  ['✅','กด “ยืนยัน” จนครบทุกวัน','เสร็จแล้วขึ้น “ลงทะเบียนสำเร็จ”'],
+  ['⏰','ลงได้ 1 ครั้งต่อรอบ','รอบนี้ปิดรับ '+regDlText()],
+  ['📱','สแกน QR หน้าโรงอาหารทุกครั้ง','เพื่อยืนยันว่ามาทานจริง']];
+ body().innerHTML='<div class="uh"><ol>'+S.map((r,i)=>'<li><span class="ui" aria-hidden="true">'+r[0]+'<em>'+(i+1)+'</em></span><span class="ut"><b>'+r[1]+'</b><span>'+r[2]+'</span></span></li>').join('')+'</ol><p>💡 แก้วันก่อนหน้าได้ กด “‹ กลับไปแก้ไข”</p><button class="btn btn-brand" onclick="startUser()">เริ่มลงทะเบียนเลย →</button></div>';}
 
 /* === Splash screen === */
 const _splashStart=Date.now();
