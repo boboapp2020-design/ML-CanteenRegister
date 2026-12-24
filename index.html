@@ -71,6 +71,9 @@ OneSignalDeferred.push(async function(OneSignal){
   .hdr .bm{width:42px;height:42px;border-radius:11px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;overflow:hidden;flex-shrink:0;} .hdr .bm img{width:100%;height:100%;object-fit:contain;padding:3px;}
   .hdr .bt{font-weight:700;font-size:15.5px;line-height:1.15;} .hdr .bs{color:var(--muted);font-size:11.5px;}
   .app-body{flex:1;overflow-y:auto;padding:18px 16px 22px;-webkit-overflow-scrolling:touch;}
+  .mb-wrap{display:flex;justify-content:center;margin:9px 6px 13px;} .mb{position:relative;font-family:inherit;border:1.5px solid #bfe0f7;background:#fff;color:var(--ink);border-radius:18px;padding:8px 16px;max-width:310px;text-align:center;cursor:pointer;box-shadow:0 8px 20px rgba(6,47,110,.16);animation:mbin .45s cubic-bezier(.2,1.5,.4,1) both,mbfl 3.2s ease-in-out .5s infinite;} .mb small{display:block;color:var(--info);font-weight:700;font-size:12px;line-height:1.5;} .mb b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:15px;line-height:1.5;}
+  .mb::before,.mb::after{content:"";position:absolute;border-radius:50%;background:#fff;border:1.5px solid #bfe0f7;} .mb::before{width:11px;height:11px;left:calc(50% + 12px);bottom:-9px;} .mb::after{width:6px;height:6px;left:calc(50% + 7px);bottom:-17px;}
+  @keyframes mbin{from{opacity:0;transform:translateY(16px) scale(.6)}to{opacity:1;transform:none}} @keyframes mbfl{50%{transform:translateY(-5px)}} @media (prefers-reduced-motion:reduce){.mb{animation:none;}}
   .app-body.center{display:flex;flex-direction:column;justify-content:center;}
   .app-body::-webkit-scrollbar{width:0;}
   @media(max-width:640px){
@@ -2623,7 +2626,7 @@ function doCheckin(){const mk=currentMealWindow();
       if(dup){ciResult={status:'dup',meal:mk};}
       else{ciAdd(thNow().date,mk);apiPost('checkin',{date:thNow().date,meal:mk});try{localStorage.setItem(key,'1');}catch(e){}ciResult={status:'ok',meal:mk};}}}
   go('checkin');}
-const APP_VERSION='6.9';
+const APP_VERSION='7.0';
 function baseUrl(){return location.href.split('?')[0].split('#')[0];}
 /* เมนูวันนี้ — แสดงตามช่วงเวลา (เวลาไทย): ≤08:00 ทั้ง 3 คาบ · ≤13:00 เที่ยง+เย็น · ≤18:00 เย็น · หลัง 18:00 วันถัดไป */
 function todayMenuInfo(){const n=thNow();let meals=['breakfast','lunch','dinner'],nextDay=false;
@@ -2924,13 +2927,19 @@ window.addEventListener('popstate',function(e){
   render();
 });
 function render(){const map={home:renderHome,empSearch:renderEmpSearch,adminPin:renderAdminPin,adminPinSet:renderAdminPinSet,adminHub:renderAdminHub,adminMenu:renderAdminMenu,adminDash:renderAdminDash,adminData:renderAdminData,adminEmp:renderAdminEmp,adminQR:renderAdminQR,adminDeadline:renderAdminDeadline,adminFeedback:renderAdminFeedback,checkin:renderCheckin,todayMenu:renderTodayMenu,appMenu:renderAppMenu,userCode:renderUserCode,userReg:renderUserReg,userDone:renderUserDone,regClosed:renderRegClosed,fbCode:renderFbCode,fbForm:renderFbForm,fbDone:renderFbDone,myRegCode:renderMyRegCode,myRegView:renderMyRegView,userHelp:renderUserHelp,gameCode:renderGameCode};setTop();body().className='app-body'+(screen==='home'?' center':'');(map[screen]||renderHome)();}
-function setTop(){const titles={empSearch:'ค้นหาพนักงาน',adminPin:'เข้าสู่ระบบผู้ดูแล',adminPinSet:'ตั้งค่า PIN',adminHub:'ผู้ดูแลระบบ',adminMenu:'จัดเมนู',adminDash:'แดชบอร์ด',adminData:'ข้อมูล & ส่งออก',adminEmp:'จัดการพนักงาน',adminQR:'QR เช็คอิน',adminFeedback:'ข้อเสนอแนะ',adminDeadline:'ตั้งเวลาปิดรับ',checkin:'เช็คอินโรงอาหาร',todayMenu:'เมนูอาหาร',appMenu:'เกี่ยวกับแอป',userCode:'ลงทะเบียน',userReg:'ลงทะเบียน',userDone:'สำเร็จ',regClosed:'ลงทะเบียน',fbCode:'ข้อเสนอแนะ',fbForm:'ให้คะแนน & ข้อเสนอแนะ',fbDone:'ขอบคุณ',myRegCode:'ตรวจสอบสิทธิ์',myRegView:'ตรวจสอบสิทธิ์',userHelp:'วิธีใช้งาน',gameCode:'เกมครัวอีสาน'};
+function setTop(){const titles={empSearch:'ค้นหาพนักงาน',adminPin:'เข้าสู่ระบบผู้ดูแล',adminPinSet:'ตั้งค่า PIN',adminHub:'ผู้ดูแลระบบ',adminMenu:'จัดเมนู',adminDash:'แดชบอร์ด',adminData:'ข้อมูล & ส่งออก',adminEmp:'จัดการพนักงาน',adminQR:'QR เช็คอิน',adminFeedback:'ข้อเสนอแนะ',adminDeadline:'ตั้งเวลาปิดรับ',checkin:'เช็คอินโรงอาหาร',todayMenu:'เมนูอาหาร',appMenu:'เกี่ยวกับแอป',userCode:'ลงทะเบียน',userReg:'ลงทะเบียน',userDone:'สำเร็จ',regClosed:'ลงทะเบียน',fbCode:'ข้อเสนอแนะ',fbForm:'ให้คะแนน & ข้อเสนอแนะ',fbDone:'ขอบคุณ',myRegCode:'ตรวจสอบสิทธิ์',myRegView:'ตรวจสอบสิทธิ์',userHelp:'วิธีใช้งาน',gameCode:'เกม'};
   const backTo={empSearch:'home',adminPin:'home',adminPinSet:'adminHub',adminHub:'home',adminMenu:'adminHub',adminDash:'adminHub',adminData:'adminHub',adminEmp:'adminHub',adminQR:'adminHub',checkin:'home',todayMenu:'home',appMenu:'home',userCode:'home',userReg:'home',userDone:'home',regClosed:'home',fbCode:'home',fbForm:'home',fbDone:'home',userHelp:'home'};
   if(screen==='home'){hdrEl().className='hdr';hdrEl().innerHTML=`<div class="bm"><img src="${LOGO_CO}"></div><div><div class="bt">โรงครัวมิตรลาว</div><div class="bs">ลงทะเบียนรับประทานอาหาร</div></div><button class="nav" style="margin-left:auto;font-size:21px" onclick="go('appMenu')">☰</button>`;return;}
   hdrEl().className='hdr hdr-bottom';hdrEl().innerHTML=`<button class="nav" onclick="go('home')">⌂</button><span class="title" style="margin:0 auto">${titles[screen]||''}</span><button class="nav" onclick="smartBack()">‹</button>`;}
 
+/* บอลลูนบนไอคอนเชฟ: มื้อที่กำลังเสิร์ฟหรือมื้อถัดไปที่มีเมนูแล้ว (รอบที่ยังไม่ประกาศไม่โชว์) */
+function nextMeal(){const n=thNow();for(const d of mvDays()){if(d.cur&&!menuPublished)continue;for(const m of MEALS){const it=d.meals[m[0]]||[],w=CI_WINDOWS[m[0]];if(!it.length||(d.dateISO===n.date&&n.hm>w[1]))continue;
+  const today=d.dateISO===n.date,tm=d.dateISO===ymd(addDays(n.date,1)),x=thDateISO(d.dateISO);return{now:today&&n.hm>=w[0],head:mealLabel(m[0]),when:today?'วันนี้':tm?'พรุ่งนี้':x.dow+' '+x.short,time:w[0],names:it.map(i=>i.name).filter(Boolean)};}}return null;}
+function menuBalloon(){const k=nextMeal();if(!k||!k.names.length)return '';const more=k.names.length-3;
+  return `<div class="mb-wrap"><button class="mb" onclick="openTodayMenu()"><small>${k.now?'กำลังเสิร์ฟ · '+escHtml(k.head):escHtml(k.head)+k.when+' · '+k.time+' น.'}</small><b>${k.names.slice(0,3).map(escHtml).join(', ')}${more>0?' และอีก '+more+' อย่าง':''}</b></button></div>`;}
 function renderHome(){const _hl=hoursLeft();const dlTxt=regOpen()?`⏰ เปิดลงทะเบียนถึง ${regDlText()}${_hl>0&&_hl<=12?` · เหลืออีก ${Math.ceil(_hl)} ชม.`:''}`:`⏰ ปิดรับลงทะเบียนรอบนี้แล้ว`;body().innerHTML=`
   <div style="text-align:center;margin-bottom:12px">
+    ${menuBalloon()}
     <img src="${LOGO_APP}" alt="app" onclick="openTodayMenu()" style="width:88px;height:88px;border-radius:21px;box-shadow:0 10px 22px rgba(6,47,110,.26);display:block;margin:0 auto 5px;cursor:pointer">
     <div onclick="openTodayMenu()" style="color:var(--info);font-size:11.5px;font-weight:700;margin-bottom:6px;cursor:pointer">แตะโลโก้เพื่อดูเมนูวันนี้ 🍽️</div>
     <div class="home-name">แอปลงทะเบียนรับประทาน<br>อาหารที่โรงครัว</div>
@@ -2939,7 +2948,7 @@ function renderHome(){const _hl=hoursLeft();const dlTxt=regOpen()?`⏰ เปิ
   <button class="hub-btn hub-primary" onclick="startUser()"><span class="ic">📝</span><span>ลงทะเบียนรับประทานอาหาร<small>สำหรับพนักงาน · ใส่รหัสของคุณ</small></span></button>
   <button class="hub-btn" onclick="myRegCode='';go('myRegCode')"><span class="ic ic-blue">🔍</span><span>ตรวจสอบสิทธิ์<small>ใส่รหัส · ดูว่าลงทาน/ไม่ทาน วันไหนบ้าง</small></span></button>
   <button class="hub-btn" onclick="fbCode='';go('fbCode')"><span class="ic ic-amber">💬</span><span>ข้อเสนอแนะ / ให้คะแนน<small>ประเมินความพึงพอใจอาหารโรงครัว</small></span></button>
-  <button class="hub-btn" onclick="openGame()"><span class="ic ic-blue">🎮</span><span>เกมครัวอีสาน<small>เล่นสะสมแต้ม · แข่งอันดับประจำเดือน</small></span></button>
+  <button class="hub-btn" onclick="openGame()"><span class="ic ic-blue" style="overflow:hidden"><img src="chef.png" alt="" style="width:31px;height:40px;object-fit:contain"></span><span>เกม<small>มีหลายเกม · สะสมแต้มแข่งอันดับประจำเดือน</small></span></button>
   <div class="note"><span style="color:${regOpen()?(_hl>0&&_hl<=6?'var(--neg)':'var(--amber)'):'var(--neg)'};font-weight:700">${dlTxt}</span></div>
   <button id="notifBtn" class="admin-link" style="color:var(--brand);font-weight:800" onclick="nsSubscribe()">🔔 เปิดการแจ้งเตือน (เด้งเตือนเมื่อมีเมนู / ใกล้หมดเวลา)</button>
   <button class="admin-link" style="color:var(--info);opacity:.95" onclick="go('userHelp')">❔ วิธีใช้งานสำหรับพนักงาน</button>
@@ -3061,7 +3070,7 @@ function openLightbox(src){const o=document.createElement('div');o.className='li
 let gameCodeIn='';
 function openGame(){let me=null;try{me=JSON.parse(localStorage.getItem('canteen_game_me')||'null');}catch(e){}
   if(me&&employees.some(x=>x.code===me.code)){location.href='game.html';return;}gameCodeIn='';go('gameCode');}
-function renderGameCode(){body().innerHTML=`<div class="card" style="text-align:center;padding-top:18px"><div style="width:62px;height:62px;border-radius:17px;background:var(--brand-soft);display:grid;place-items:center;font-size:30px;margin:0 auto 6px">🎮</div><div style="font-weight:700;font-size:18px">เกมครัวอีสาน · ใส่รหัสพนักงาน</div><div class="code-display" id="codeDisp">${gameCodeIn||'—'}</div></div>
+function renderGameCode(){body().innerHTML=`<div class="card" style="text-align:center;padding-top:18px"><div style="width:62px;height:62px;border-radius:17px;background:var(--brand-soft);display:grid;place-items:center;font-size:30px;margin:0 auto 6px">🎮</div><div style="font-weight:700;font-size:18px">เกม · ใส่รหัสพนักงาน</div><div class="code-display" id="codeDisp">${gameCodeIn||'—'}</div></div>
   <div class="keypad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button onclick="keyGame('${n}')">${n}</button>`).join('')}<button class="act" onclick="keyGame('del')">⌫</button><button onclick="keyGame('0')">0</button><button class="act" onclick="keyGame('ok')">✓</button></div>
   <button class="btn btn-ghost" style="margin-top:12px" onclick="go('home')">กลับหน้าแรก</button>`;}
 function keyGame(k){if(k==='del')gameCodeIn=gameCodeIn.slice(0,-1);
