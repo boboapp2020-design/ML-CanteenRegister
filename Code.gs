@@ -258,6 +258,7 @@ function doPost(e) {
     if (action === 'getFeedback') return jsonOut(getFeedback(data));   // อ่านข้อเสนอแนะตรงจากชีต (ไม่ผ่านแคช)
     if (action === 'bustCache') return jsonOut(bustCache());           // ล้างแคช state ที่ค้าง
     if (action === 'gardenSync') return jsonOut(gardenSync(data));     // สวนของฉัน
+    if (action === 'palSync') return jsonOut(palSync(data));           // เพื่อนในเกมสวน
     if (action === 'gameSync') return jsonOut(gameSync(data));         // คะแนนเกม (ไม่เกี่ยวกับ state จึงไม่เลื่อนรุ่นแคช)
     var out = null;
     if (action === 'saveConfig') out = saveConfig(data);
@@ -990,6 +991,137 @@ function gardenSync(data) {
     SpreadsheetApp.flush();
     return { ok: true, now: Date.now(), rev: nr };
   } finally { lock.releaseLock(); }
+}
+// ---------- เพื่อนในเกมสวน ----------
+// 1 แถว = 1 รายการ: f คำขอ/ความเป็นเพื่อน · o ข้อเสนอแลกผัก · p ของที่รอส่งเข้าสวนผู้รับ (ผัก หรือ รดน้ำ)
+// ผักถูกหักจากสวนผู้ส่งในเครื่องก่อน แล้วค่อยแจ้งที่นี่พร้อมเลขอ้างอิง (id) ส่งซ้ำกี่ครั้งก็นับครั้งเดียว
+var SHEET_PAL = 'เพื่อน';
+var PAL_MAX = 30, PAL_DAY = 10, PAL_QTY = 20, PAL_KEEP = 3 * 86400000;   // เพื่อนสูงสุด · ส่ง/ขอแลกต่อวัน · ต่อครั้ง · ข้อเสนอหมดอายุ 3 วัน
+function palSheet_() {
+  var sh = SS.getSheetByName(SHEET_PAL);
+  if (!sh) {
+    sh = SS.insertSheet(SHEET_PAL);
+    sh.getRange('A:G').setNumberFormat('@');
+    sh.appendRow(['เลขอ้างอิง', 'ชนิด', 'จาก', 'ถึง', 'สถานะ', 'ข้อมูล', 'เวลา']);
+  }
+  return sh;
+}
+function palRows_(sh) {
+  return sh.getDataRange().getValues().slice(1).map(function (v, i) {
+    var d = {}; try { d = JSON.parse(v[5]) || {}; } catch (e) {}
+    return { row: i + 2, id: String(v[0]), kd: String(v[1]), a: String(v[2]), b: String(v[3]), st: String(v[4]), d: d, ts: Number(v[6]) || 0 };
+  });
+}
+function palPut_(sh, r) {
+  var v = [r.id, r.kd, r.a, r.b, r.st, JSON.stringify(r.d), String(r.ts)];
+  if (r.row) sh.getRange(r.row, 1, 1, 7).setValues([v]); else { sh.appendRow(v); r.row = sh.getLastRow(); }
+}
+function palPair_(rows, x, y) {
+  return rows.filter(function (r) { return r.kd === 'f' && r.st !== 'del' && (r.a === x && r.b === y || r.a === y && r.b === x); })[0] || null;
+}
+function palInfo_(i) {
+  i = i || {};
+  return { k: /^[a-z]{2}$/.test(String(i.k)) ? String(i.k) : 'tb', n: gameTxt_(i.n, 14), lv: Math.max(1, Math.min(999, Math.floor(Number(i.lv)) || 1)) };
+}
+function palCrop_(k, n) { return /^[a-z]{2,10}$/.test(String(k)) && Number(n) === Math.floor(Number(n)) && Number(n) >= 1 && Number(n) <= PAL_QTY; }
+function palDay_(ts) { return Utilities.formatDate(new Date(ts), 'Asia/Bangkok', 'yyyy-MM-dd'); }
+function palSync(data) {
+  var code = String(data.code || ''), to = String(data.to || ''), op = String(data.op || 'list'), id = gameTxt_(data.id, 40), now = Date.now();
+  if (!/^\d{1,8}$/.test(code)) return { ok: false, error: 'bad code' };
+  if (!gameAllowed_(code)) return { ok: false, error: 'noreg' };
+  var sh = palSheet_();
+  if (op === 'visit') {
+    var f0 = palPair_(palRows_(sh), code, to);
+    if (!f0 || f0.st !== 'ok') return { ok: false, error: 'nofriend' };
+    var g = gardenRow_(gardenSheet_(), to), o = null, out = {};
+    try { o = JSON.parse(g.st); } catch (e) {}
+    if (!o) return { ok: false, error: 'nogarden' };
+    ['own', 'P', 'me', 'xp', 'dec', 'dn', 'dp', 'pets', 'pl', 'rest', 'wr', 'tl', 'cl'].forEach(function (k) { if (o[k] !== undefined) out[k] = o[k]; });
+    return { ok: true, now: now, st: out };
+  }
+  var info = palInfo_(data.me), ack = (Array.isArray(data.ack) ? data.ack : []).slice(0, 80).map(String), err = '';
+  var mine = function (r) { return r.a === code || r.b === code; };
+  var stale = function (r) { return r.kd === 'o' && r.st === 'open' && mine(r) && now - r.ts > PAL_KEEP; };
+  var moved = function (r) { return r.kd === 'f' && r.st !== 'del' && mine(r) && JSON.stringify((r.a === code ? r.d.a : r.d.b) || {}) !== JSON.stringify(info); };
+  var rows = palRows_(sh);
+  if (op !== 'list' || ack.length || rows.some(stale) || rows.some(moved)) {
+    var lock = LockService.getScriptLock();
+    lock.waitLock(15000);
+    try {
+      rows = palRows_(sh);
+      var add = function (r) { palPut_(sh, r); rows.push(r); return r; };
+      var give = function (pid, from, who, d) { add({ id: pid, kd: 'p', a: from, b: who, st: 'wait', d: d, ts: now }); };
+      var back = function (r) { r.st = 'done'; palPut_(sh, r); give(r.id + 'r', r.b, r.a, { t: 'back', k: r.d.k, n: r.d.n }); };
+      rows.forEach(function (r) { if (r.kd === 'p' && r.b === code && r.st === 'wait' && ack.indexOf(r.id) >= 0) { r.st = 'done'; palPut_(sh, r); } });
+      rows.filter(stale).forEach(back);
+      rows.filter(moved).forEach(function (r) { r.d[r.a === code ? 'a' : 'b'] = info; palPut_(sh, r); });
+      var f = palPair_(rows, code, to), has = rows.filter(function (r) { return r.id === id; })[0];
+      var used = rows.filter(function (r) { return r.a === code && (r.kd === 'o' || r.kd === 'p' && r.d.t === 'gift') && palDay_(r.ts) === palDay_(now); }).length;
+      var count = function (c) { return rows.filter(function (r) { return r.kd === 'f' && r.st !== 'del' && (r.a === c || r.b === c); }).length; };
+      if (op === 'add') {
+        if (to === code) err = 'self';
+        else if (f && f.st === 'ok') err = 'already';
+        else if (f && f.a === code) err = 'sent';
+        else if (f) { f.st = 'ok'; f.ts = now; palPut_(sh, f); }   // เขาขอเรามาก่อนแล้ว = เป็นเพื่อนกันเลย
+        else if (count(code) >= PAL_MAX) err = 'full';
+        else if (!/^\d{1,8}$/.test(to) || !gardenRow_(gardenSheet_(), to)) err = 'nogarden';
+        else if (count(to) >= PAL_MAX) err = 'hisfull';
+        else add({ id: 'f' + now + '-' + code + '-' + to, kd: 'f', a: code, b: to, st: 'wait', d: { a: info }, ts: now });
+      } else if (op === 'ok') {
+        if (!f || f.st === 'wait' && f.b !== code) err = 'gone';
+        else if (f.st === 'wait') { f.st = 'ok'; f.ts = now; f.d.b = info; palPut_(sh, f); }
+      } else if (op === 'del') {
+        if (f) {
+          f.st = 'del'; palPut_(sh, f);
+          rows.filter(function (r) { return r.kd === 'o' && r.st === 'open' && (r.a === code && r.b === to || r.a === to && r.b === code); }).forEach(back);
+        }
+      } else if (op === 'send' || op === 'offer') {
+        if (!has) {
+          if (id.indexOf(code + '-') !== 0 || !palCrop_(data.k, data.n) || op === 'offer' && (!palCrop_(data.k2, data.n2) || data.k === data.k2)) err = 'bad data';
+          else if (!f || f.st !== 'ok') err = 'nofriend';
+          else if (used >= PAL_DAY) err = 'limit';
+          else if (op === 'send') give(id, code, to, { t: 'gift', k: data.k, n: Number(data.n) });
+          else add({ id: id, kd: 'o', a: code, b: to, st: 'open', d: { k: data.k, n: Number(data.n), k2: data.k2, n2: Number(data.n2) }, ts: now });
+        }
+      } else if (op === 'take') {   // data.x = เลขของการกดแลกครั้งนี้
+        if (!has || has.kd !== 'o' || has.b !== code) err = 'gone';
+        else if (has.st === 'open') {
+          has.st = 'done'; has.d.x = gameTxt_(data.x, 40); palPut_(sh, has);
+          give(id + 'a', has.a, has.b, { t: 'swap', k: has.d.k, n: has.d.n });
+          give(id + 'b', has.b, has.a, { t: 'swap', k: has.d.k2, n: has.d.n2 });
+        } else if (!has.d.x || has.d.x !== gameTxt_(data.x, 40)) err = 'gone';
+      } else if (op === 'no') {
+        if (has && has.kd === 'o' && has.st === 'open' && mine(has)) back(has);
+      } else if (op === 'water') {
+        if (!f || f.st !== 'ok') err = 'nofriend';
+        else if (rows.some(function (r) { return r.kd === 'p' && r.a === code && r.b === to && r.d.t === 'water' && palDay_(r.ts) === palDay_(now); })) err = 'watered';
+        else give('w' + now + '-' + code + '-' + to, code, to, { t: 'water' });
+      } else if (op !== 'list') err = 'bad op';
+      // ล้างของเก่าที่จบแล้วเกิน 7 วัน ครั้งละไม่เกิน 20 แถว
+      var old = rows.filter(function (r) { return (r.st === 'done' || r.st === 'del') && now - r.ts > 7 * 86400000; }).slice(0, 20);
+      old.sort(function (x, y) { return y.row - x.row; }).forEach(function (r) { sh.deleteRow(r.row); rows.splice(rows.indexOf(r), 1); });
+      SpreadsheetApp.flush();
+    } finally { lock.releaseLock(); }
+  }
+  var v = palView_(rows, code, now);
+  if (err) { v.ok = false; v.error = err; }
+  return v;
+}
+function palView_(rows, code, now) {
+  var gs = gardenSheet_(), n = gs.getLastRow(), nm = {}, td = palDay_(now);
+  if (n > 1) gs.getRange(2, 1, n - 1, 3).getValues().forEach(function (r) { nm[String(r[0])] = [String(r[1]), String(r[2])]; });
+  var name = function (c) { return (nm[c] || ['เพื่อน'])[0]; }, out = { ok: true, now: now, fr: [], of: [], box: [], left: PAL_DAY };
+  rows.forEach(function (r) {
+    if (r.a === code && (r.kd === 'o' || r.kd === 'p' && r.d.t === 'gift') && palDay_(r.ts) === td) out.left--;
+    if (r.a !== code && r.b !== code) return;
+    var me = r.a === code, c = me ? r.b : r.a;
+    if (r.kd === 'f' && r.st !== 'del') out.fr.push({ c: c, n: name(c), u: (nm[c] || ['', ''])[1], st: r.st === 'ok' ? 'ok' : me ? 'out' : 'in', i: (me ? r.d.b : r.d.a) || null,
+      w: rows.some(function (q) { return q.kd === 'p' && q.a === code && q.b === c && q.d.t === 'water' && palDay_(q.ts) === td; }) ? 1 : 0 });
+    if (r.kd === 'o' && r.st === 'open') out.of.push({ id: r.id, me: me ? 1 : 0, c: c, n: name(c), k: r.d.k, q: r.d.n, k2: r.d.k2, q2: r.d.n2, ts: r.ts });
+    if (r.kd === 'p' && r.st === 'wait' && r.b === code) out.box.push({ id: r.id, n: name(r.a), t: r.d.t, k: r.d.k, q: r.d.n, ts: r.ts });
+  });
+  out.left = Math.max(0, out.left);
+  return out;
 }
 function gameSync(data) {
   var game = String(data.game || ''), code = String(data.code || '');
