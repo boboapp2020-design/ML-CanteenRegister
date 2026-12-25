@@ -1,4 +1,4 @@
-const CACHE='canteen-v105';
+const CACHE='canteen-v106';
 const ASSETS=['./','index.html','game.html','chef.png','icons.js','icons.webp','manifest.json','icon-192.png','icon-512.png'];
 /* ดึงแบบข้าม HTTP cache ของเบราว์เซอร์เสมอ กันไฟล์เก่าค้าง ผู้ใช้ไม่ต้องล้างแคชเอง */
 function fresh(url){return new Request(url,{cache:'reload'});}
@@ -9,6 +9,11 @@ self.addEventListener('install',e=>{e.waitUntil(
     .then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
 self.addEventListener('message',e=>{if(e.data==='SKIP_WAITING')self.skipWaiting();});
+/* แจ้งเตือนเด้ง แม้ปิดแอปอยู่ */
+self.addEventListener('push',e=>{let d={};try{d=e.data.json();}catch(x){}
+  e.waitUntil(self.registration.showNotification(d.t||'โรงครัวมิตรลาว',{body:d.b||'',icon:'icon-192.png',badge:'icon-192.png',tag:d.tag||'canteen',renotify:true,vibrate:[200,80,200]}));});
+self.addEventListener('notificationclick',e=>{e.notification.close();const home=self.registration.scope;
+  e.waitUntil(self.clients.matchAll({type:'window'}).then(l=>{const c=l.find(x=>x.url.startsWith(home));return c?c.focus():self.clients.openWindow(home);}));});
 self.addEventListener('fetch',e=>{
   if(e.request.method!=='GET')return;
   const u=new URL(e.request.url);

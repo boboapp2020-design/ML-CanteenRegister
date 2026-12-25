@@ -37,7 +37,8 @@ OneSignalDeferred.push(async function(OneSignal){
       notifyButton: { enable: false }
     });
     if(typeof updateNotifBtn==='function')updateNotifBtn();
-    if('Notification' in window&&Notification.permission==='granted'&&!OneSignal.User.PushSubscription.optedIn)await OneSignal.User.PushSubscription.optIn();
+    window._osReady=true;var own=false;try{own=localStorage.getItem('canteen_push_own')==='1';}catch(e){}
+    if('Notification' in window&&Notification.permission==='granted'){if(own){if(OneSignal.User.PushSubscription.optedIn)await OneSignal.User.PushSubscription.optOut();}else if(!OneSignal.User.PushSubscription.optedIn)await OneSignal.User.PushSubscription.optIn();}
   }catch(e){console.warn('OneSignal init failed',e);}
 });
 </script>
@@ -2708,7 +2709,7 @@ function doCheckin(){const mk=currentMealWindow();
       if(dup){ciResult={status:'dup',meal:mk};}
       else{ciAdd(thNow().date,mk);apiPost('checkin',{date:thNow().date,meal:mk});try{localStorage.setItem(key,'1');}catch(e){}ciResult={status:'ok',meal:mk};}}}
   go('checkin');}
-const APP_VERSION='7.18.0';
+const APP_VERSION='7.19.0';
 function baseUrl(){return location.href.split('?')[0].split('#')[0];}
 /* เมนูวันนี้ — แสดงตามช่วงเวลา (เวลาไทย): ≤08:00 ทั้ง 3 คาบ · ≤13:00 เที่ยง+เย็น · ≤18:00 เย็น · หลัง 18:00 วันถัดไป */
 function todayMenuInfo(){const n=thNow();let meals=['breakfast','lunch','dinner'],nextDay=false;
@@ -3093,23 +3094,44 @@ function nsIOS(){try{return /iPhone|iPad|iPod/.test(navigator.userAgent);}catch(
 function nsGranted(){try{return 'Notification' in window && Notification.permission==='granted';}catch(e){return false;}}
 function updateNotifBtn(){var el=document.getElementById('notifBtn');if(!el)return;
   if(!nsPushSupported()){el.style.display='none';return;}
-  if(nsGranted()){el.innerHTML='🔔 การแจ้งเตือนเปิดอยู่ ✓';el.style.color='var(--pos)';el.style.opacity='.75';el.onclick=null;return;}
+  if(nsGranted()&&npOwn()){el.innerHTML='🔔 การแจ้งเตือนเปิดอยู่ ✓ แตะเพื่อทดสอบ';el.style.color='var(--pos)';el.onclick=npTest;return;}
   el.innerHTML='🔔 เปิดการแจ้งเตือน (เด้งเตือนเมื่อมีเมนู / ใกล้หมดเวลา)';el.style.color='var(--brand)';el.style.opacity='1';el.onclick=nsSubscribe;}
-function nsSubscribe(){
-  if(nsPushSupported()&&Notification.permission==='denied'){showPopup('🔕','เคยปิดการแจ้งเตือนไว้','เปิดใหม่ได้ที่ ตั้งค่ามือถือ → แอป (หรือ Chrome) → การแจ้งเตือน → อนุญาต');return;}
-  if(!nsPushSupported()){showPopup('😕','อุปกรณ์นี้ไม่รองรับ','เบราว์เซอร์/อุปกรณ์นี้ยังไม่รองรับการแจ้งเตือนแบบเด้งหน้าจอ');return;}
+/* ===== ส่งแจ้งเตือนเอง (Web Push) ใช้ได้ทุกลิงก์ของแอป · ตัวส่งอยู่ที่ _backup/push-worker ===== */
+const NP='https://ml-canteen-push.mitrlao.workers.dev';
+function npOwn(){try{return localStorage.getItem('canteen_push_own')==='1';}catch(e){return false;}}
+function npPost(p,o){return fetch(NP+p,o?{method:'POST',body:JSON.stringify(o)}:{}).then(r=>r.json());}
+/* รหัสที่ลงทะเบียนจากเครื่องนี้ 2 รอบล่าสุด: ลงครบแล้วไม่ต้องเตือน */
+function npCodes(){const m=regDoneMap();return[...new Set(Object.keys(m).sort().slice(-2).flatMap(k=>m[k]||[]))].slice(-6);}
+const npBytes=k=>Uint8Array.from(atob(k.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+function npReg(){return Promise.race([navigator.serviceWorker.ready,new Promise((_,no)=>setTimeout(()=>no(Error('sw')),12000))]);}
+/* สมัครเครื่องนี้ (ต้องอนุญาตแล้ว) · เปลี่ยนกุญแจ = สมัครใหม่ */
+async function npJoin(){const reg=await npReg(),key=(await npPost('/key')).key;let sub=await reg.pushManager.getSubscription();
+  if(sub&&sub.options&&sub.options.applicationServerKey){const a=new Uint8Array(sub.options.applicationServerKey),b=npBytes(key);if(a.length!==b.length||a.some((x,i)=>x!==b[i])){await sub.unsubscribe();sub=null;}}
+  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:npBytes(key)});
+  const r=await npPost('/sub',{sub:sub.toJSON(),codes:npCodes()});if(!r.ok)throw Error(r.error);
+  try{localStorage.setItem('canteen_push_own','1');}catch(e){}
+  if(window._osReady)OneSignalDeferred.push(async function(OneSignal){try{if(OneSignal.User.PushSubscription.optedIn)await OneSignal.User.PushSubscription.optOut();}catch(e){}});
+  return sub;}
+/* เปิดแอปทุกครั้ง: เคยอนุญาตแล้วย้ายมาแบบใหม่ให้เอง หลุดก็สมัครกลับให้เอง */
+async function npSync(){if(!nsPushSupported()||!nsGranted())return;try{const reg=await npReg(),sub=await reg.pushManager.getSubscription();
+    if(!npOwn()||!sub||!(await npPost('/check',{endpoint:sub.endpoint,codes:npCodes()})).on)await npJoin();}catch(e){console.warn('push sync',e);}updateNotifBtn();}
+async function npTest(){toast('กำลังส่งทดสอบ...');try{const sub=await npJoin(),r=await npPost('/test',{endpoint:sub.endpoint});if(!r.ok)throw Error(r.error||r.st);
+    showPopup('🔔','ส่งทดสอบแล้ว','แจ้งเตือนจะเด้งขึ้นในไม่กี่วินาที<br>ถ้าไม่เด้ง เช็กว่ามือถือไม่ได้ปิดเสียงแจ้งเตือนหรือเปิดโหมดห้ามรบกวน');}
+  catch(e){console.warn('push test',e);showPopup('😕','ยังส่งไม่ได้','เช็กอินเทอร์เน็ตแล้วลองใหม่อีกครั้ง');}updateNotifBtn();}
+async function nsSubscribe(){
   if(nsIOS()&&!nsIsStandalone()){showPopup('📲','iPhone ต้องติดตั้งแอปก่อน','บน iPhone: กดปุ่มแชร์ → "เพิ่มลงในหน้าจอโฮม" แล้วเปิดแอปจากไอคอน<br>จากนั้นจึงกดเปิดการแจ้งเตือนได้ (ข้อจำกัดของ iOS)');return;}
-  window.OneSignalDeferred=window.OneSignalDeferred||[];
-  window.OneSignalDeferred.push(async function(OneSignal){
-    try{
-      await OneSignal.Notifications.requestPermission();
-      try{await OneSignal.User.PushSubscription.optIn();}catch(e){}
-      if(nsGranted())toast('เปิดการแจ้งเตือนแล้ว ✓');
-      else toast('ยังไม่ได้อนุญาต — กดอนุญาตเพื่อรับการแจ้งเตือน');
-    }catch(e){console.warn('subscribe failed',e);}
-    updateNotifBtn();
-  });
-}
+  if(!nsPushSupported()){showPopup('😕','อุปกรณ์นี้ไม่รองรับ','เบราว์เซอร์/อุปกรณ์นี้ยังไม่รองรับการแจ้งเตือนแบบเด้งหน้าจอ');return;}
+  if(Notification.permission==='denied'){showPopup('🔕','เคยปิดการแจ้งเตือนไว้','เปิดใหม่ได้ที่ ตั้งค่ามือถือ → แอป (หรือ Chrome) → การแจ้งเตือน → อนุญาต');return;}
+  const p=await Notification.requestPermission();
+  if(p!=='granted'){toast('ยังไม่ได้อนุญาต — กดอนุญาตเพื่อรับการแจ้งเตือน');updateNotifBtn();return;}
+  await npTest();}
+/* แอดมิน: เตือนเดี๋ยวนี้ เฉพาะเครื่องที่ยังมีคนไม่ได้ลง */
+function npRemindAsk(){if(!userMenuReady()||!regOpen()){showPopup('⏰','ยังส่งไม่ได้',regOpen()?'ต้องประกาศเมนูของรอบนี้ก่อน':'ปิดรับลงทะเบียนรอบนี้แล้ว');return;}
+  const h='🍽️ อย่าลืมลงทะเบียนอาหาร',c=periodLabel()+' ปิดรับ '+regDlText()+' กดลงครั้งเดียวครบทั้งรอบได้เลย',o=document.createElement('div');o.className='modal-ov';
+  o.innerHTML='<div class="modal-bx"><div class="mi">🔔</div><div class="mt">เตือนให้ลงทะเบียนตอนนี้?</div><div style="background:var(--bg);border-radius:12px;padding:12px;text-align:left;margin:10px 0;font-size:14px;line-height:1.6"><b>'+h+'</b><div style="color:var(--ink2)">'+escHtml(c)+'</div></div><div class="mm">ส่งแล้วเรียกคืนไม่ได้<br>เครื่องที่ลงทะเบียนครบแล้วจะไม่เด้ง ยกเว้นเครื่องที่ยังไม่ได้เปิดแอปรุ่นใหม่</div><div style="display:flex;gap:10px"><button class="btn btn-ghost" style="margin:0;flex:1">ยกเลิก</button><button class="btn btn-brand" style="margin:0;flex:1">ส่งเลย</button></div></div>';
+  const b=o.querySelectorAll('button');b[0].onclick=()=>o.remove();b[1].onclick=()=>{o.remove();toast('กำลังส่งแจ้งเตือน...');apiPost('pushNotify',{heading:h,content:c,url:baseUrl(),aud:'unreg'}).then(r=>{if(r&&r.ok)showPopup('✅','ส่งแจ้งเตือนแล้ว','เด้งแล้ว '+(r.own||0)+' เครื่องที่ใช้แบบใหม่'+(r.old?'<br>และส่งถึงเครื่องที่ยังใช้แบบเก่าด้วย':''));else showPopup('⚠️','ส่งไม่สำเร็จ','ลองใหม่อีกครั้ง');},()=>showPopup('⚠️','ส่งไม่สำเร็จ','เช็กอินเทอร์เน็ตแล้วลองใหม่'));};
+  document.querySelector('.screen').appendChild(o);}
+let _npN=null;function npCount(){const el=()=>document.getElementById('npN'),put=()=>{if(el()&&_npN!==null)el().textContent='เครื่องที่รับแจ้งเตือนแบบใหม่ '+_npN+' เครื่อง';};put();npPost('/count').then(r=>{if(r.ok){_npN=r.n;put();}}).catch(()=>{});}
 /* ===== กันลงทะเบียนซ้ำ: บันทึกในเครื่อง + รอ server ยืนยันจริง ===== */
 let stateFresh=false;            /* true = เพิ่งดึงข้อมูลจาก server สำเร็จ */
 /* คีย์รวม "รุ่นข้อมูล" (regGen) — พอแอดมินล้างข้อมูล regGen เปลี่ยน คีย์เปลี่ยน บันทึกเก่าเลิกใช้เอง → ลงใหม่ได้ */
@@ -3213,7 +3235,7 @@ function submitRegistration(code){const el=()=>document.getElementById('saveStat
   if(el())el().innerHTML='<span style="color:var(--muted)">⏳ กำลังบันทึกลงฐานข้อมูล...</span>';
   const days={};menuDays.forEach((_,di)=>{const r=(registrations[code]||{})[di];if(r&&Object.keys(r).length)days[di]=r;});
   apiPost('saveRegistration',{code:code,days:days}).then(res=>{
-    if(res&&res.ok){regDoneMark(code);if(el())el().innerHTML='<span style="color:var(--pos);font-weight:700">✓ บันทึกลงฐานข้อมูลแล้ว</span><br><button class="btn" style="margin:10px 0 0;background:#4d7c0f;color:#fff" onclick="gardenGo(\''+code+'\')">🌱 รับน้ำกับปุ๋ยไปรดสวน</button>';}
+    if(res&&res.ok){regDoneMark(code);npSync();if(el())el().innerHTML='<span style="color:var(--pos);font-weight:700">✓ บันทึกลงฐานข้อมูลแล้ว</span><br><button class="btn" style="margin:10px 0 0;background:#4d7c0f;color:#fff" onclick="gardenGo(\''+code+'\')">🌱 รับน้ำกับปุ๋ยไปรดสวน</button>';}
     else if(el())el().innerHTML=`<span style="color:var(--neg);font-weight:700">⚠️ ส่งข้อมูลไม่สำเร็จ (เน็ตขัดข้อง)</span><br><button class="btn btn-brand" style="margin:8px 0 0;padding:11px" onclick="submitRegistration('${code}')">📡 ลองส่งอีกครั้ง</button>`;
   },()=>{if(el())el().innerHTML=`<span style="color:var(--neg);font-weight:700">⚠️ ส่งข้อมูลไม่สำเร็จ (เน็ตขัดข้อง)</span><br><button class="btn btn-brand" style="margin:8px 0 0;padding:11px" onclick="submitRegistration('${code}')">📡 ลองส่งอีกครั้ง</button>`;});}
 
@@ -3248,10 +3270,11 @@ function renderAdminHub(){const S=dxStatus(),N=employees.length,D=dxDays(),t=D.f
     +'<div class="dx-m"><div><span>ลงครบแล้ว</span><b>'+S.full+'</b><small>จาก '+N+' คน</small></div>'+(t?'<div class="hb-w"><span>วันนี้ต้องเตรียม</span><b>'+(t.hol?'–':t.sum+'<i> จาน</i>')+'</b><small>'+(t.hol?'วันหยุด':'เช้า '+t.n.breakfast+' · เที่ยง '+t.n.lunch+' · เย็น '+t.n.dinner)+'</small></div>':'<div class="hb-w"><span>จำนวนวันในรอบ</span><b>'+D.length+'</b><small>วันนี้อยู่นอกช่วงของรอบนี้</small></div>')+'</div>'
     +(todo?'<div class="hb-t"><p>'+todo[0]+'</p><button onclick="'+todo[2]+'">'+todo[1]+'</button></div>':'')+'</section>'
   +'<div class="hb-2"><button onclick="hubMenu()"><i>🍽️</i>จัดเมนู<small>เพิ่ม แก้ไข ประกาศ</small></button><button onclick="hubDash(\'home\')"><i>📊</i>แดชบอร์ด<small>ยอดทาน หน่วยงาน แนวโน้ม</small></button></div>'
-  +'<div class="hb-l">'+hubRow('⏰','ic-blue','เวลาปิดรับลงทะเบียน',(op?'ปิดรับ ':'ปิดไปแล้ว ')+regDlText(),"go('adminDeadline')")+'</div>'
+  +'<div class="hb-l">'+hubRow('⏰','ic-blue','เวลาปิดรับลงทะเบียน',(op?'ปิดรับ ':'ปิดไปแล้ว ')+regDlText(),"go('adminDeadline')")+hubRow('🔔','ic-amber','เตือนให้ลงทะเบียน','<span id="npN">ส่งแจ้งเตือนถึงคนที่ยังไม่ลง</span>',"npRemindAsk()")+'</div>'
   +'<h3 class="hb-h">รายงาน</h3><div class="hb-l">'+hubRow('📋','ic-amber','ส่งออก Excel','การลงทะเบียน และรายชื่อคนไม่ลง',"go('adminData')")+hubRow('⭐','ic-amber','ข้อเสนอแนะพนักงาน','คะแนนและความเห็นรอบนี้ (ไม่แสดงชื่อ)',"go('adminFeedback')")+'</div>'
   +'<h3 class="hb-h">ตั้งค่า</h3><div class="hb-l">'+hubRow('👥','ic-blue','พนักงาน','ทั้งหมด '+N+' คน · เพิ่ม หรือ ลบ',"empMgmtMode='add';empDelQ='';empFormReset();go('adminEmp')")+hubRow('📱','ic-blue','QR หน้าโรงอาหาร','พิมพ์ให้สแกนยืนยันว่ามาทานจริง',"go('adminQR')")+hubRow('🔑','ic-slate','เปลี่ยน PIN','ใช้เฉพาะในเครื่องนี้',"npNew='';npConfirm='';npStage='new';go('adminPinSet')")+'</div>'
   +'<details class="hb-d"><summary>ล้างข้อมูล<small>แตะเพื่อเปิด ใช้เมื่อจำเป็นเท่านั้น</small></summary><div class="hb-l">'+hubRow('🧹','ic-red','ล้างประวัติรอบเก่า','ทำเดือนละครั้งให้แอปเร็ว รอบนี้ไม่หาย','purgeHistoryAsk()')+hubRow('🗑️','ic-red','ล้างการลงทะเบียนรอบนี้','ลบแล้วกู้คืนไม่ได้ เมนูยังอยู่','clearRegAsk()')+'</div></details>';
+  npCount();
   if(apiEnabled()&&Date.now()-_hubSync>60000&&!moCount()){_hubSync=Date.now();apiGetState('slim').then(st=>{if(screen!=='adminHub'||moCount())return;applyStateFromAPI(st);const o=document.querySelector('.hb-d[open]'),y=body().scrollTop;if(document.querySelector('.modal-ov'))return;renderAdminHub();if(o)document.querySelector('.hb-d').open=true;body().scrollTop=y;}).catch(()=>{});}}
 /* ===== เปิด/ขยายเวลาลงทะเบียนพิเศษ: แอดมินเลือกวัน–เวลาปิดเอง (มีผลทุกเครื่อง + ตัวแจ้งเตือน) ===== */
 function renderAdminDeadline(){
@@ -3928,6 +3951,7 @@ setTimeout(function(){ if(!_bootDone){ _bootDone=true; try{ if(typeof render==='
     if(reloaded||!hadCtrl)return;reloaded=true;location.reload();});
   window.addEventListener('load',function(){
     navigator.serviceWorker.register('sw.js').then(function(reg){
+      npSync();
       if(reg.waiting)reg.waiting.postMessage('SKIP_WAITING');
       reg.addEventListener('updatefound',function(){
         var nw=reg.installing;if(!nw)return;

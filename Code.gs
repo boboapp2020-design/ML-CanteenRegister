@@ -129,6 +129,7 @@ function doGet(e) {
       _cachePutState(gen, s);
       return ContentService.createTextOutput(s).setMimeType(ContentService.MimeType.JSON);
     }
+    if (action === 'pushOut') return ContentService.createTextOutput(CacheService.getScriptCache().get('po_' + e.parameter.id) || '{"ok":false}').setMimeType(ContentService.MimeType.JSON);   // ตัวส่งแจ้งเตือนมาอ่านข้อความ
     return jsonOut({ error: 'unknown action: ' + action });
   } catch (err) {
     return jsonOut({ error: String(err) });
@@ -254,7 +255,7 @@ function doPost(e) {
     const data = JSON.parse(e.postData.contents);
     const action = data.action;
     // ส่งแจ้งเตือน push (ไม่เปลี่ยนข้อมูล จึงไม่ต้องเลื่อนรุ่นแคช) — ตอบกลับทันที
-    if (action === 'pushNotify') return jsonOut(osPush_(data.heading, data.content, data.url));
+    if (action === 'pushNotify') return jsonOut(osPush_(data.heading, data.content, data.url, data.aud));
     if (action === 'getFeedback') return jsonOut(getFeedback(data));   // อ่านข้อเสนอแนะตรงจากชีต (ไม่ผ่านแคช)
     if (action === 'bustCache') return jsonOut(bustCache());           // ล้างแคช state ที่ค้าง
     if (action === 'gardenSync') return jsonOut(gardenSync(data));     // สวนของฉัน
@@ -708,7 +709,36 @@ function osKey_() { return PropertiesService.getScriptProperties().getProperty('
 // ส่งไปหาทุกคนที่สมัครไว้ — OneSignal แต่ละบัญชีตั้งชื่อ segment "ทุกคน" ไม่เหมือนกัน
 // (รุ่นใหม่ = "Total Subscriptions", รุ่นเก่า = "Subscribed Users") จึงไล่ลองทีละชื่อจนเจออันที่มีคนรับจริง
 var OS_SEGMENTS = ['Total Subscriptions', 'Subscribed Users', 'Active Subscriptions'];
-function osPush_(heading, content, url) {
+// ---------- แจ้งเตือนแบบส่งเอง (ใช้ได้ทุกลิงก์ของแอป) ----------
+// ตัวส่งอยู่บน Cloudflare: ฝากข้อความไว้ในแคชที่นี่ แล้วส่งแค่เลขไปบอก ตัวส่งจะกลับมาอ่านข้อความเองที่ ?action=pushOut
+// aud = 'unreg' คือส่งเฉพาะเครื่องที่ยังมีคนไม่ได้ลงทะเบียนรอบนี้
+var CF_PUSH = 'https://ml-canteen-push.mitrlao.workers.dev';
+function cfRegCodes_() {
+  var sh = sheet(SHEET_REG), n = sh.getLastRow(), m = {};
+  if (n > 1) sh.getRange(2, 1, n - 1, 1).getValues().forEach(function (r) { if (r[0] !== '') m[String(r[0])] = 1; });
+  return Object.keys(m);
+}
+function cfPush_(heading, content, aud) {
+  try {
+    var id = Utilities.getUuid(), post = { method: 'post', contentType: 'text/plain', payload: JSON.stringify({ id: id }), muteHttpExceptions: true };
+    CacheService.getScriptCache().put('po_' + id, JSON.stringify({ ok: true, h: heading || 'โรงครัวมิตรลาว', c: content || '', skip: aud === 'unreg' ? cfRegCodes_() : [] }), 600);
+    var r = JSON.parse(UrlFetchApp.fetch(CF_PUSH + '/poke', post).getContentText());
+    if (!r.ok) return { ok: false, n: 0 };
+    var reqs = [];
+    for (var i = 0; i < Math.min(30, Math.ceil(r.n / r.size)); i++) reqs.push({ url: CF_PUSH + '/run', method: 'post', contentType: 'text/plain', payload: post.payload, muteHttpExceptions: true });
+    var sent = 0;
+    if (reqs.length) UrlFetchApp.fetchAll(reqs).forEach(function (x) { try { sent += Number(JSON.parse(x.getContentText()).ok_n) || 0; } catch (e) {} });
+    return { ok: sent > 0, n: sent, of: r.n };
+  } catch (e) { return { ok: false, n: 0, error: String(e) }; }
+}
+// ส่งทั้งสองทาง: เครื่องที่ย้ายมาแบบใหม่แล้ว แอปยกเลิก OneSignal ให้เอง จึงไม่เด้งซ้ำ
+function osPush_(heading, content, url, aud) {
+  var own = cfPush_(heading, content, aud), r = osPushOld_(heading, content, url) || { ok: false };
+  r.old = r.ok; r.own = own.n; r.ownOf = own.of || 0;
+  if (own.ok) r.ok = true;
+  return r;
+}
+function osPushOld_(heading, content, url) {
   var key = osKey_();
   if (!key) return { ok: false, error: 'ยังไม่ได้ตั้งค่า ONESIGNAL_REST_KEY ใน Script Properties' };
   if (!heading) heading = 'โรงครัวมิตรลาว';
@@ -790,7 +820,7 @@ function remindDeadline() {
   function fire(slotKey, heading, content) {
     var k = 'rem_' + roundId + '_' + slotKey;
     if (props.getProperty(k) === '1') return;
-    var r = osPush_(heading, content, APP_HOME_URL);
+    var r = osPush_(heading, content, APP_HOME_URL, 'unreg');
     if (r && r.ok) props.setProperty(k, '1');
   }
   // 1) ชั่วโมงสุดท้ายก่อนปิด — เตือนถี่ "ทุก 10 นาที" จนถึงเวลาปิด (นับถอยหลังเหลือกี่นาที)
