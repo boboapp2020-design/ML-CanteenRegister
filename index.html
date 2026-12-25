@@ -86,7 +86,7 @@ OneSignalDeferred.push(async function(OneSignal){
   /* ติดตั้งเป็นแอป (มือถือ/แท็บเล็ตทุกขนาดจอ) = เต็มจอเสมอ */
   @media(display-mode:standalone),(display-mode:fullscreen){
     body{background:var(--bg);} .shell{padding:0;max-width:100%;} .demo-head,.caption{display:none;}
-    .phone{padding:0;border-radius:0;width:100%;box-shadow:none;} .screen{border-radius:0;height:100vh;height:100dvh;max-width:640px;margin:0 auto;}
+    .phone{padding:0;border-radius:0;width:100%;box-shadow:none;} .screen{border-radius:0;height:100vh;height:100dvh;}
   }
 
   .card{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:15px;box-shadow:var(--sh-sm);margin-bottom:12px;}
@@ -268,10 +268,16 @@ OneSignalDeferred.push(async function(OneSignal){
   /* หน้าใส่รหัส: แป้นตัวเลขยืดหดตามความสูงจอ เห็นปุ่ม ✓ เสมอ */
   .app-body.keys{display:flex;flex-direction:column;} .app-body.keys>*{flex-shrink:0;}
   .app-body.keys .keypad{flex:0 1 310px;min-height:206px;grid-auto-rows:1fr;} .app-body.keys .keypad button{padding:0;min-height:0;}
-  @media(max-width:640px),(max-height:500px){
+  /* เต็มจอทุกขนาด ไม่มีกรอบมือถือจำลอง · จอกว้างเนื้อหาอยู่กลางจอ */
+  @media all{
     body{background:var(--bg);} .shell{padding:0;max-width:100%;} .demo-head,.caption{display:none;}
     .phone{padding:0;border-radius:0;width:100%;box-shadow:none;} .screen{border-radius:0;height:100vh;height:100dvh;}
-    .app-body{padding-left:max(16px,calc((100% - 640px)/2));padding-right:max(16px,calc((100% - 640px)/2));}
+    .app-body{padding-left:max(16px,calc((100% - var(--cw,640px))/2));padding-right:max(16px,calc((100% - var(--cw,640px))/2));}
+  }
+  /* แดชบอร์ดบนแท็บเล็ตแนวนอน/คอม: กว้างขึ้น การ์ดเรียงสองคอลัมน์ */
+  @media(min-width:900px){
+    .app-body:has(#dashBody){--cw:1040px;} .dx-tabs{grid-template-columns:repeat(7,1fr);}
+    #dashBody:has(.dc-h){display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align-items:start;} #dashBody>.seg,#dashBody>.dc-h,#dashBody>.dc-k{grid-column:1/-1;}
   }
   @media(max-width:340px){
     .app-body{padding-left:12px;padding-right:12px;} .modal-ov{padding:14px;} .hub-btn{font-size:14.5px;padding-left:11px;padding-right:11px;gap:9px;} .btn{font-size:16.5px;padding:15px 10px;} .app-body.center .hub-btn small{font-size:11px;} .app-body.center .home-name{display:none;} .app-body.center .admin-link{padding:5px 0;font-size:12px;} .app-body.center{padding-top:8px;padding-bottom:6px;}
@@ -294,6 +300,7 @@ OneSignalDeferred.push(async function(OneSignal){
     @media(max-height:530px){.app-body.center .hub-btn small{display:none;} .app-body.center .hub-btn .ic{width:36px;height:36px;} .app-body.center .admin-link{padding:4px 0;} .app-body.center>div:first-child>img{width:46px!important;height:46px!important;}}
     .hdr{min-height:50px;padding-top:6px;padding-bottom:6px;}
   }
+  @media(max-height:500px) and (orientation:portrait){.app-body.center .hub-btn{padding-top:4px;padding-bottom:4px;margin-bottom:5px;} .app-body.center .admin-link{padding:2px 0;}}
   /* มือถือแนวนอน: ช่องรหัสอยู่ซ้าย แป้นอยู่ขวา · หน้าแรกปุ่มเป็น 2 คอลัมน์ */
   @media(max-height:500px) and (orientation:landscape){
     .app-body.keys{display:grid;grid-template-columns:1fr 1.15fr;grid-template-rows:auto auto 1fr;gap:0 14px;} .app-body.keys .keypad{grid-column:2;grid-row:1/4;min-height:0;height:100%;} .app-body.keys>.card,.app-body.keys>.btn,.app-body.keys>.note{grid-column:1;}
@@ -2709,7 +2716,7 @@ function doCheckin(){const mk=currentMealWindow();
       if(dup){ciResult={status:'dup',meal:mk};}
       else{ciAdd(thNow().date,mk);apiPost('checkin',{date:thNow().date,meal:mk});try{localStorage.setItem(key,'1');}catch(e){}ciResult={status:'ok',meal:mk};}}}
   go('checkin');}
-const APP_VERSION='7.19.0';
+const APP_VERSION='7.19.1';
 function baseUrl(){return location.href.split('?')[0].split('#')[0];}
 /* เมนูวันนี้ — แสดงตามช่วงเวลา (เวลาไทย): ≤08:00 ทั้ง 3 คาบ · ≤13:00 เที่ยง+เย็น · ≤18:00 เย็น · หลัง 18:00 วันถัดไป */
 function todayMenuInfo(){const n=thNow();let meals=['breakfast','lunch','dinner'],nextDay=false;
@@ -3060,19 +3067,20 @@ function userMenuReady(){return menuPublished&&menuHasFood();}
 function hoursLeft(){return (regCutoff()-Date.now())/3600000;}
 function notifSeen(k){try{return localStorage.getItem('notif_'+k+'_'+regRoundKey())==='1';}catch(e){return false;}}
 function notifMark(k){try{localStorage.setItem('notif_'+k+'_'+regRoundKey(),'1');}catch(e){}}
-function notifyModal(icon,accent,title,msg,primaryLabel,primaryFn){
+function notifyModal(icon,accent,title,msg,primaryLabel,primaryFn,after){
   if(document.querySelector('.modal-ov'))return; /* มีป๊อปอัปอื่นค้างอยู่ ไม่ซ้อน */
   const o=document.createElement('div');o.className='modal-ov';
   o.innerHTML='<div class="modal-bx"><div class="mi">'+icon+'</div><div class="mt" style="color:'+accent+'">'+title+'</div><div class="mm">'+msg+'</div><div style="display:flex;gap:10px"><button class="btn btn-ghost" style="margin:0;flex:1">ไว้ก่อน</button><button class="btn btn-brand" style="margin:0;flex:1">'+primaryLabel+'</button></div></div>';
   const b=o.querySelectorAll('button');
-  b[0].onclick=function(){o.remove();};
+  b[0].onclick=function(){o.remove();if(after)after();};
   b[1].onclick=function(){o.remove();if(primaryFn)primaryFn();};
-  o.onclick=function(e){if(e.target===o)o.remove();};
+  o.onclick=function(e){if(e.target===o&&!after)o.remove();};
   document.querySelector('.screen').appendChild(o);
 }
 /* เด้งเองทุกเครื่อง ไม่ต้องเปิดการแจ้งเตือน: ยังไม่ลงรอบนี้ → เตือนวันละครั้ง · 6 ชม.สุดท้ายเตือนทุกครั้งที่เปิดแอป · ลงแล้วไม่กวน */
 const _nShown={};
 function notifyCheck(){
+  if(nsGate())return;
   if(screen!=='home'||!stateFresh||document.querySelector('.modal-ov'))return;   /* เฉพาะหน้าแรก และโหลดข้อมูลจริงแล้ว */
   const done=(regDoneMap()[regRoundKey()]||[]).length>0,hl=hoursLeft(),day='day_'+thNow().date;
   if(userMenuReady()&&regOpen()&&!done){
@@ -3081,11 +3089,19 @@ function notifyCheck(){
     else if(!notifSeen(day)){const nw=!notifSeen('menu');notifMark(day);notifMark('menu');
       notifyModal('🍽️','var(--brand)',nw?'มีเมนูใหม่แล้ว!':'อย่าลืมลงทะเบียนอาหาร',periodLabel()+'<br>ปิดรับ '+regDlText(),'ลงทะเบียน',startUser);return;}
   }
-  /* ชวนเปิดแจ้งเตือนเอง วันละครั้ง จนกว่าจะอนุญาต (เบราว์เซอร์บังคับให้ผู้ใช้กดอนุญาตเอง) */
-  if(nsPushSupported()&&Notification.permission==='default'&&!(nsIOS()&&!nsIsStandalone())){let last='';try{last=localStorage.getItem('notif_ask')||'';}catch(e){}
-    if(last!==day&&!_nShown.ask){_nShown.ask=1;try{localStorage.setItem('notif_ask',day);}catch(e){}
-      notifyModal('🔔','var(--brand)','ให้แอปเตือนลงทะเบียนไหม','เตือนเองก่อนหมดเวลา แม้ไม่ได้เปิดแอป<br>กดเปิด แล้วเลือก “อนุญาต”','เปิดเลย',nsSubscribe);}}
 }
+/* เปิดแอปเมื่อไหร่ถามก่อนเลย จนกว่าจะอนุญาต · เปิดในไลน์/เฟซบุ๊กรับแจ้งเตือนไม่ได้ พาออกไปเบราว์เซอร์จริง */
+function nsInApp(){const u=navigator.userAgent;return /\bLine\//i.test(u)?'LINE':/FBAN|FBAV|FB_IAB|Instagram/i.test(u)?'Facebook':/; wv\)/.test(u)?'แอปนี้':'';}
+function nsOut(){const u=location.origin+location.pathname;location.href=nsInApp()==='LINE'?u+'?openExternalBrowser=1':'intent://'+u.replace(/^https?:\/\//,'')+'#Intent;scheme=https;package=com.android.chrome;end';}
+function nsDay(k){const d='day_'+thNow().date;try{if(localStorage.getItem(k)===d)return false;localStorage.setItem(k,d);}catch(e){}return true;}
+function nsGate(){if(_nShown.gate||screen!=='home'||document.querySelector('.modal-ov'))return false;_nShown.gate=1;
+  const next=()=>setTimeout(notifyCheck,250),app=nsInApp();
+  if(app&&(app==='LINE'||!nsIOS())){notifyModal('📲','var(--brand)','เปิดในเบราว์เซอร์ก่อน','ตอนนี้เปิดอยู่ใน '+app+' ซึ่งรับแจ้งเตือนไม่ได้<br>กดปุ่มนี้เพื่อย้ายไปเปิดในเบราว์เซอร์จริง','ย้ายเลย',nsOut,next);return true;}
+  if(nsIOS()&&!nsIsStandalone()){if(!nsDay('notif_ios'))return false;notifyModal('📲','var(--brand)','ติดตั้งแอปเพื่อรับแจ้งเตือน','เปิดด้วย Safari กดปุ่มแชร์ แล้วเลือก<br><b>เพิ่มลงในหน้าจอโฮม</b><br>จากนั้นเปิดแอปจากไอคอน','เข้าใจแล้ว',next,next);return true;}
+  if(!nsPushSupported())return false;
+  if(Notification.permission==='default'){notifyModal('🔔','var(--brand)','เปิดแจ้งเตือนก่อนใช้งาน','แอปจะเตือนก่อนหมดเวลาลงทะเบียน แม้ปิดแอปอยู่<br>กดปุ่มด้านล่าง แล้วเลือก <b>อนุญาต</b>','เปิดเลย',nsSubscribe,next);return true;}
+  if(Notification.permission==='denied'){if(!nsDay('notif_deny'))return false;notifyModal('🔕','var(--neg)','แจ้งเตือนถูกปิดอยู่','เปิดได้ที่ ตั้งค่ามือถือ → แอป → แอปนี้หรือ Chrome<br>→ การแจ้งเตือน → <b>อนุญาต</b>','เข้าใจแล้ว',next,next);return true;}
+  return false;}
 /* ===== Web Push (OneSignal) — ปุ่ม "เปิดการแจ้งเตือน" เด้งหน้าจอเหมือน LINE =====
    พนักงานต้องกดอนุญาตครั้งเดียว จากนั้นเซิร์ฟเวอร์ส่ง push เด้งได้แม้ปิดแอป */
 function nsPushSupported(){return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;}
@@ -3093,7 +3109,8 @@ function nsIsStandalone(){try{return window.matchMedia('(display-mode: standalon
 function nsIOS(){try{return /iPhone|iPad|iPod/.test(navigator.userAgent);}catch(e){return false;}}
 function nsGranted(){try{return 'Notification' in window && Notification.permission==='granted';}catch(e){return false;}}
 function updateNotifBtn(){var el=document.getElementById('notifBtn');if(!el)return;
-  if(!nsPushSupported()){el.style.display='none';return;}
+  if(nsInApp()&&!(nsIOS()&&nsInApp()!=='LINE')){el.innerHTML='🔔 เปิดในเบราว์เซอร์เพื่อรับแจ้งเตือน';el.onclick=nsOut;return;}
+  if(!nsPushSupported()&&!nsIOS()){el.style.display='none';return;}
   if(nsGranted()&&npOwn()){el.innerHTML='🔔 การแจ้งเตือนเปิดอยู่ ✓ แตะเพื่อทดสอบ';el.style.color='var(--pos)';el.onclick=npTest;return;}
   el.innerHTML='🔔 เปิดการแจ้งเตือน (เด้งเตือนเมื่อมีเมนู / ใกล้หมดเวลา)';el.style.color='var(--brand)';el.style.opacity='1';el.onclick=nsSubscribe;}
 /* ===== ส่งแจ้งเตือนเอง (Web Push) ใช้ได้ทุกลิงก์ของแอป · ตัวส่งอยู่ที่ _backup/push-worker ===== */
@@ -3105,19 +3122,20 @@ function npCodes(){const m=regDoneMap();return[...new Set(Object.keys(m).sort().
 const npBytes=k=>Uint8Array.from(atob(k.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 function npReg(){return Promise.race([navigator.serviceWorker.ready,new Promise((_,no)=>setTimeout(()=>no(Error('sw')),12000))]);}
 /* สมัครเครื่องนี้ (ต้องอนุญาตแล้ว) · เปลี่ยนกุญแจ = สมัครใหม่ */
-async function npJoin(){const reg=await npReg(),key=(await npPost('/key')).key;let sub=await reg.pushManager.getSubscription();
+let _npStep='';async function npJoin(){_npStep='sw';const reg=await npReg();_npStep='key';const key=(await npPost('/key')).key;_npStep='subscribe';let sub=await reg.pushManager.getSubscription();
   if(sub&&sub.options&&sub.options.applicationServerKey){const a=new Uint8Array(sub.options.applicationServerKey),b=npBytes(key);if(a.length!==b.length||a.some((x,i)=>x!==b[i])){await sub.unsubscribe();sub=null;}}
   if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:npBytes(key)});
-  const r=await npPost('/sub',{sub:sub.toJSON(),codes:npCodes()});if(!r.ok)throw Error(r.error);
+  _npStep='save';const r=await npPost('/sub',{sub:sub.toJSON(),codes:npCodes()});if(!r.ok)throw Error(r.error);
   try{localStorage.setItem('canteen_push_own','1');}catch(e){}
   if(window._osReady)OneSignalDeferred.push(async function(OneSignal){try{if(OneSignal.User.PushSubscription.optedIn)await OneSignal.User.PushSubscription.optOut();}catch(e){}});
   return sub;}
 /* เปิดแอปทุกครั้ง: เคยอนุญาตแล้วย้ายมาแบบใหม่ให้เอง หลุดก็สมัครกลับให้เอง */
 async function npSync(){if(!nsPushSupported()||!nsGranted())return;try{const reg=await npReg(),sub=await reg.pushManager.getSubscription();
-    if(!npOwn()||!sub||!(await npPost('/check',{endpoint:sub.endpoint,codes:npCodes()})).on)await npJoin();}catch(e){console.warn('push sync',e);}updateNotifBtn();}
-async function npTest(){toast('กำลังส่งทดสอบ...');try{const sub=await npJoin(),r=await npPost('/test',{endpoint:sub.endpoint});if(!r.ok)throw Error(r.error||r.st);
+    if(!npOwn()||!sub||!(await npPost('/check',{endpoint:sub.endpoint,codes:npCodes()})).on)await npJoin();}catch(e){npErr(e);}updateNotifBtn();}
+function npErr(e){console.warn('push',_npStep,e);npPost('/err',{step:_npStep,msg:String(e&&e.message||e).slice(0,200),v:APP_VERSION}).catch(()=>{});}
+async function npTest(){toast('กำลังส่งทดสอบ...');try{const sub=await npJoin();_npStep='test';const r=await npPost('/test',{endpoint:sub.endpoint});if(!r.ok)throw Error(r.error||r.st);
     showPopup('🔔','ส่งทดสอบแล้ว','แจ้งเตือนจะเด้งขึ้นในไม่กี่วินาที<br>ถ้าไม่เด้ง เช็กว่ามือถือไม่ได้ปิดเสียงแจ้งเตือนหรือเปิดโหมดห้ามรบกวน');}
-  catch(e){console.warn('push test',e);showPopup('😕','ยังส่งไม่ได้','เช็กอินเทอร์เน็ตแล้วลองใหม่อีกครั้ง');}updateNotifBtn();}
+  catch(e){npErr(e);showPopup('😕','ยังเปิดแจ้งเตือนไม่ได้',({sw:'แอปยังโหลดไม่เสร็จ ปิดแล้วเปิดแอปใหม่ แล้วลองอีกครั้ง',subscribe:'มือถือเครื่องนี้ยังสมัครรับแจ้งเตือนไม่ได้<br>อัปเดต Chrome แล้วลองใหม่'}[_npStep]||'เช็กอินเทอร์เน็ตแล้วลองใหม่อีกครั้ง')+'<br><small>รหัสปัญหา: '+_npStep+' · '+escHtml(String(e&&e.message||e).slice(0,80))+'</small>');}updateNotifBtn();}
 async function nsSubscribe(){
   if(nsIOS()&&!nsIsStandalone()){showPopup('📲','iPhone ต้องติดตั้งแอปก่อน','บน iPhone: กดปุ่มแชร์ → "เพิ่มลงในหน้าจอโฮม" แล้วเปิดแอปจากไอคอน<br>จากนั้นจึงกดเปิดการแจ้งเตือนได้ (ข้อจำกัดของ iOS)');return;}
   if(!nsPushSupported()){showPopup('😕','อุปกรณ์นี้ไม่รองรับ','เบราว์เซอร์/อุปกรณ์นี้ยังไม่รองรับการแจ้งเตือนแบบเด้งหน้าจอ');return;}
