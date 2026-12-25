@@ -140,8 +140,8 @@ OneSignalDeferred.push(async function(OneSignal){
   .thumb{width:48px;height:48px;border-radius:10px;object-fit:cover;cursor:pointer;border:1px solid var(--line);flex-shrink:0;position:relative;}
   .thumb-wrap{position:relative;flex-shrink:0;}
   .thumb-wrap .zoom{position:absolute;right:2px;bottom:2px;background:rgba(15,23,42,.72);color:#fff;font-size:9px;padding:1px 4px;border-radius:5px;pointer-events:none;}
-  .allreg{background:#fff4d6;border:2px dashed #e0a100;border-radius:18px;padding:12px;margin-bottom:12px;} .allreg .ah{font-weight:800;font-size:14.5px;color:#7a4b00;text-align:center;margin-bottom:10px;}
-  .allreg .ab{display:flex;gap:10px;} .allreg button{flex:1;min-width:0;border:0;border-radius:16px;padding:10px 4px;font-family:inherit;color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px;} .allreg button span{font-size:24px;line-height:1.25;} .allreg button b{font-size:15.5px;white-space:nowrap;} .allreg button small{font-size:12px;opacity:.92;}
+  .allreg{background:#fff4d6;border:1.5px dashed #e0a100;border-radius:14px;padding:8px 10px 10px;margin-bottom:10px;} .allreg .ah{font-weight:800;font-size:13px;color:#7a4b00;text-align:center;margin-bottom:7px;}
+  .allreg .ab{display:flex;gap:8px;} .allreg button{flex:1;min-width:0;min-height:44px;border:0;border-radius:12px;padding:4px;font-family:inherit;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;} .allreg button span{font-size:16px;line-height:1;} .allreg button b{font-size:14px;white-space:nowrap;}
   .allreg .ay{background:var(--brand);} .allreg .an{background:#475569;}
   .aor{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px;font-weight:700;margin:2px 4px 12px;} .aor:before,.aor:after{content:'';flex:1;height:1px;background:#cbd5e1;}
   .choice{display:flex;gap:10px;margin-top:12px;}
@@ -2695,7 +2695,7 @@ function doCheckin(){const mk=currentMealWindow();
       if(dup){ciResult={status:'dup',meal:mk};}
       else{ciAdd(thNow().date,mk);apiPost('checkin',{date:thNow().date,meal:mk});try{localStorage.setItem(key,'1');}catch(e){}ciResult={status:'ok',meal:mk};}}}
   go('checkin');}
-const APP_VERSION='7.16.1';
+const APP_VERSION='7.16.2';
 function baseUrl(){return location.href.split('?')[0].split('#')[0];}
 /* เมนูวันนี้ — แสดงตามช่วงเวลา (เวลาไทย): ≤08:00 ทั้ง 3 คาบ · ≤13:00 เที่ยง+เย็น · ≤18:00 เย็น · หลัง 18:00 วันถัดไป */
 function todayMenuInfo(){const n=thNow();let meals=['breakfast','lunch','dinner'],nextDay=false;
@@ -3125,7 +3125,7 @@ function renderUserReg(){const di=regDayIdx,day=menuDays[di],d=thDateISO(day.dat
   body().innerHTML=`<div class="hero"><div class="n">${currentUser.name}</div><div class="meta">รหัส ${currentUser.code} · ${currentUser.dept}</div>${currentUser.daily?'<div style="margin-top:7px"><span style="background:rgba(255,255,255,.2);padding:4px 11px;border-radius:9px;font-size:12.5px;font-weight:700">👷 พนักงานรายวัน · ลงได้เฉพาะคาบเที่ยง</span></div>':''}</div>
   <div class="progress">${menuDays.map((_,i)=>`<span class="${i<di?'on':i===di?'cur':''}"></span>`).join('')}</div>
   <div class="datehdr"><div class="sub">วันที่ ${di+1} จาก ${menuDays.length} · เลือกการทานแต่ละคาบ</div><div class="big">${d.dow} ${d.short}</div></div>
-  ${prevRegDay(di)<0?`<div class="allreg"><div class="ah">⚡ ทางลัด: ลงครั้งเดียวครบทั้ง ${menuDays.filter((_,i)=>regDayHasMeals(i)).length} วัน</div><div class="ab"><button class="ay" onclick="regAllAsk(true)"><span>🍽️</span><b>ทานทั้งหมด</b><small>ทุกวัน ทุกคาบ</small></button><button class="an" onclick="regAllAsk(false)"><span>🚫</span><b>ไม่ทานสักมื้อ</b><small>ทุกวัน ทุกคาบ</small></button></div></div><div class="aor"><span>หรือเลือกทีละวัน</span></div>`:''}
+  ${prevRegDay(di)<0?`<div class="allreg"><div class="ah">⚡ ทางลัด: ลงครั้งเดียวครบทั้ง ${menuDays.filter((_,i)=>regDayHasMeals(i)).length} วัน</div><div class="ab"><button class="ay" onclick="regAllAsk(true)"><span>🍽️</span><b>ทานทั้งหมด</b></button><button class="an" onclick="regAllAsk(false)"><span>🚫</span><b>ไม่ทานสักมื้อ</b></button></div></div><div class="aor"><span>หรือเลือกทีละวัน</span></div>`:''}
   ${am.map(m=>{const items=day.meals[m[0]];const sel=rec[m[0]];
     const thumbs=items.map((x,ix)=>x.img?`<div class="thumb-wrap" onclick="openImgItem(${di},'${m[0]}',${ix})"><img class="thumb" src="${x.img}"><span class="zoom">🔍</span></div>`:'').join('');
     return `<div class="card meal-card"><div class="meal-head"><div class="meal-ic">${m[2]}</div><div style="flex:1"><div class="mn">${m[1]}</div><div class="items">${items.map(x=>x.name).join(' / ')}</div></div>${thumbs}</div>
