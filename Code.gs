@@ -257,6 +257,7 @@ function doPost(e) {
     if (action === 'pushNotify') return jsonOut(osPush_(data.heading, data.content, data.url));
     if (action === 'getFeedback') return jsonOut(getFeedback(data));   // อ่านข้อเสนอแนะตรงจากชีต (ไม่ผ่านแคช)
     if (action === 'bustCache') return jsonOut(bustCache());           // ล้างแคช state ที่ค้าง
+    if (action === 'gardenSync') return jsonOut(gardenSync(data));     // สวนของฉัน
     if (action === 'gameSync') return jsonOut(gameSync(data));         // คะแนนเกม (ไม่เกี่ยวกับ state จึงไม่เลื่อนรุ่นแคช)
     var out = null;
     if (action === 'saveConfig') out = saveConfig(data);
@@ -934,6 +935,61 @@ function gameAllowed_(code) {
   var sh = sheet(SHEET_REG), n = sh.getLastRow();
   if (n < 2) return false;
   return sh.getRange(2, 1, n - 1, 1).getValues().some(function (r) { return String(r[0]) === code; });
+}
+// ---------- สวนของฉัน ----------
+// เก็บสวน 1 คน = 1 แถว · ไม่ส่ง st = ขอโหลด, ส่ง st = ขอบันทึก
+// เครื่องเดิมบันทึกทับได้เสมอ เครื่องอื่นต้องถือรุ่นล่าสุด (rev) ก่อน ไม่งั้นได้สวนล่าสุดกลับไปแทน
+var SHEET_GARDEN = 'สวน';
+var GARDEN_MAX = 45000;   // หนึ่งช่องของชีตเก็บได้ 50,000 ตัวอักษร
+function gardenSheet_() {
+  var sh = SS.getSheetByName(SHEET_GARDEN);
+  if (!sh) {
+    sh = SS.insertSheet(SHEET_GARDEN);
+    sh.getRange('A:I').setNumberFormat('@');
+    sh.appendRow(['รหัส', 'ชื่อ', 'หน่วยงาน', 'รุ่น', 'เครื่อง', 'ลำดับ', 'แปลง', 'อัปเดต', 'ข้อมูลสวน']);
+  }
+  return sh;
+}
+function gardenRow_(sh, code) {
+  var n = sh.getLastRow();
+  if (n < 2) return null;
+  var c = sh.getRange(2, 1, n - 1, 1).getValues();
+  for (var i = 0; i < c.length; i++) if (String(c[i][0]) === code) {
+    var v = sh.getRange(i + 2, 1, 1, 9).getValues()[0];
+    return { row: i + 2, rev: Number(v[3]) || 0, dev: String(v[4]), seq: Number(v[5]) || 0, st: String(v[8]) };
+  }
+  return null;
+}
+// รอบนี้ลงทะเบียนอาหารแล้วหรือยัง ("ทาน" หรือ "ไม่ทาน" นับเหมือนกัน)
+function gardenReg_(code) {
+  var sh = sheet(SHEET_REG), n = sh.getLastRow();
+  var done = n > 1 && sh.getRange(2, 1, n - 1, 1).getValues().some(function (r) { return String(r[0]) === code; });
+  return { round: isoD(_cfgMap_().startDate), done: done };
+}
+function gardenSync(data) {
+  var code = String(data.code || ''), dev = gameTxt_(data.dev, 24), rev = Number(data.rev) || 0;
+  if (!/^\d{1,8}$/.test(code) || !dev) return { ok: false, error: 'bad code' };
+  if (data.st === undefined) {
+    if (!gameAllowed_(code)) return { ok: false, error: 'noreg' };
+    var g = gardenRow_(gardenSheet_(), code), out = { ok: true, now: Date.now(), rev: g ? g.rev : 0, reg: gardenReg_(code) };
+    if (g && (g.dev !== dev || data.none)) out.st = g.st;
+    return out;
+  }
+  var st = String(data.st), o = null;
+  try { o = JSON.parse(st); } catch (e) {}
+  if (!o || !o.own || !o.P || st.length > GARDEN_MAX) return { ok: false, error: 'bad data' };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    var sh = gardenSheet_(), cur = gardenRow_(sh, code), seq = Number(data.seq) || 0;
+    if (cur && cur.dev !== dev && cur.rev !== rev) return { ok: true, now: Date.now(), rev: cur.rev, st: cur.st };
+    if (cur && cur.dev === dev && seq < cur.seq) return { ok: true, now: Date.now(), rev: cur.rev };   // ของเก่ามาถึงช้า
+    var nr = cur ? cur.rev + 1 : 1, row = cur ? cur.row : sh.getLastRow() + 1;
+    sh.getRange(row, 1, 1, 9).setValues([[code, gameTxt_(data.name, 60), gameTxt_(data.unit, 80), String(nr), dev, String(seq),
+      String(gameSum_(o.own.map(function (x) { return x ? 1 : 0; }))), Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm:ss'), st]]);
+    SpreadsheetApp.flush();
+    return { ok: true, now: Date.now(), rev: nr };
+  } finally { lock.releaseLock(); }
 }
 function gameSync(data) {
   var game = String(data.game || ''), code = String(data.code || '');

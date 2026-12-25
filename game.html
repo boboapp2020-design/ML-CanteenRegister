@@ -111,7 +111,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 .rk .e{font-size:32px}.rk{border-color:#9cc4ec!important}
 .nwi{display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:center;align-items:center;background:#e9f8ee;border-radius:12px;padding:6px 8px;margin:8px 0;font-size:13px}.nwi b{color:var(--green);width:100%;text-align:center}.nwi span{display:inline-flex;align-items:center;gap:3px}
 .hh{font-size:19px;margin:14px 0 9px}.rwd h3{font-size:15px;margin:12px 0 6px}.rwd{background:#fff4d6;border:2px dashed #e0a100;border-radius:18px;padding:0 12px 12px;margin:20px 0 14px}
-.g-kitchen{--g:#c2410c;--t:#fff3ea}.g-puzzle{--g:#6d28d9;--t:#f5f0ff}.g-somtam{--g:#15803d;--t:#ecfaf0}
+.g-kitchen{--g:#c2410c;--t:#fff3ea}.g-puzzle{--g:#6d28d9;--t:#f5f0ff}.g-somtam{--g:#15803d;--t:#ecfaf0}.g-garden{--g:#4d7c0f;--t:#f3fae5}.g-garden .ga{background:linear-gradient(#bfe6f7,#e4f6d0)}
 .lv.big2{border:3px solid var(--g);background:var(--t);margin-bottom:11px;box-shadow:0 3px 0 var(--g)}.lv.big2:active{transform:translateY(3px);box-shadow:none}.big2 .go{background:var(--g);color:#fff;font-weight:800;font-size:15px;border-radius:12px;padding:10px 11px;white-space:nowrap}
 .kv{background:var(--gold);color:#3b2500;font-size:12px;font-weight:800;border-radius:8px;padding:0 7px}.ks.k5{grid-template-columns:repeat(5,1fr)}.ks.k5 button{font-size:11.5px}.ks.k5 img{width:36px;height:36px}
 .big2{padding:14px 12px}.big2 .e{width:62px}.big2 b{font-size:18px}.big2 .mute,.big2 .sc{display:block}.big2 .sc{color:var(--g);font-weight:700;font-size:14px;margin-top:2px}
@@ -245,12 +245,18 @@ const PODIUM='<svg viewBox="0 0 56 56" aria-hidden="true"><rect x="3" y="33" wid
 /* แจ้งล่วงหน้า หายเองเมื่อกติกาเริ่ม · วันเดียวกับ GAME_REG_FROM ใน index.html และ Code.gs */
 const GAME_REG_FROM='2027-01-01';
 const regNote=()=>thNow().toISOString().slice(0,10)<GAME_REG_FROM?'<div class="rn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2.500v3M17 2.500v3M4 9.500h16M5.500 4.500h13A1.500 1.500 0 0120 6v13a1.500 1.500 0 01-1.500 1.500h-13A1.500 1.500 0 014 19V6a1.500 1.500 0 011.500-1.500z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span><b>เริ่ม 1 ม.ค. ต้องลงทะเบียนอาหารก่อนเล่น</b>ช่วงนี้ยังเล่นได้ทุกคน</span></div>':'';
+const GDN='<svg viewBox="0 0 76 76"><path d="M0 47q19-9 38-3t38-4v36H0z" fill="#7cb83a"/><path d="M14 53h48l8 23H6z" fill="#8a5a34"/><path d="M17 58h42M13 66h50" stroke="#6d4526" stroke-width="2.500" stroke-linecap="round"/><path d="M26 60V46M50 60V46" stroke="#4d8f22" stroke-width="3" stroke-linecap="round"/><path d="M26 50c-8 0-10-5-10-9 7 0 10 4 10 9zM26 50c0-6 3-9 10-9 0 6-4 9-10 9zM50 50c-8 0-10-5-10-9 7 0 10 4 10 9zM50 50c0-6 3-9 10-9 0 6-4 9-10 9z" fill="#4d9a22"/><circle cx="61" cy="14" r="8" fill="#ffd21f"/></svg>';
+/* แปลงที่มี อ่านจากสวนที่เก็บไว้ในเครื่องนี้ */
+function gdnCard(){let n=0,w=0;try{n=JSON.parse(localStorage.getItem('canteen_garden_'+ME.code)).own.filter(Boolean).length;}catch(e){}try{w=JSON.parse(localStorage.getItem('canteen_garden_win'))[ME.code].p||0;}catch(e){}
+  return '<button class="gc g-garden" id="bGd"><span class="ga" aria-hidden="true">'+GDN+'</span><span class="n"><b>สวนของฉัน</b><span class="mute">ปลูกผัก ขายให้โรงครัว</span><span class="sc">'+(w?'มีน้ำกับปุ๋ยรอรับ':n?'มี '+n+' แปลง':'เริ่มปลูกได้เลย')+'</span></span><svg class="gb" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.500v13a1 1 0 001.500.900l10.500-6.500a1 1 0 000-1.700L9.500 4.600A1 1 0 008 5.500z" fill="#fff"/></svg></button>';}
+/* กลับมาจากสวน: กดไปลงทะเบียน = ออกไปหน้าแรกของแอปต่อเลย · กลับเฉยๆ = วาดการ์ดสวนใหม่ */
+window.addEventListener('pageshow',ev=>{let h=0;try{h=sessionStorage.getItem('canteen_go_home');sessionStorage.removeItem('canteen_go_home');}catch(e){}if(h)exit();else if(ev.persisted&&view==='hub')hub(true);});
 function hub(keep){if(!ME||!ME.code)return exit('?game=1');show(false,keep);view='hub';const was=GAME,a=boards.all&&boards.all.my?boards.all:null;
-  $('menu').innerHTML='<div class="top hubt"><h1>เกมโรงครัว</h1><div class="mute">'+esc(ME.name)+' · '+esc(ME.unit)+'</div></div>'+regNote()
+  $('menu').innerHTML='<div class="top hubt"><h1>เกมโรงครัว</h1><div class="mute">'+esc(ME.name)+' · '+esc(ME.unit)+'</div></div>'+regNote()+gdnCard()
    +Object.keys(GM).map(g=>{GAME=g;const p=season(),b=boards[g],t=total(p),L=g==='puzzle'?PZ:g==='somtam'?SK:LV,w=p.star.filter(Boolean).length;return '<button class="gc g-'+g+'" data-g="'+g+'"><span class="ga" aria-hidden="true">'+GART[g]()+'</span><span class="n"><b>'+GM[g][0]+'</b><span class="mute">'+GM[g][1]+'</span><span class="gp"><i style="width:'+w/L.length*100+'%"></i></span><span class="sc">'+(t?t.toLocaleString()+' แต้ม'+(b&&b.my?' · ที่ '+b.my.rank:''):'ยังไม่ได้เล่น')+'<span>'+w+'/'+L.length+' ด่าน</span></span></span><svg class="gb" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.500v13a1 1 0 001.500.900l10.500-6.500a1 1 0 000-1.700L9.500 4.600A1 1 0 008 5.500z" fill="#fff"/></svg></button>';}).join('')+netNote()
    +'<button class="gk" id="gR">'+PODIUM+'<span class="n"><b>อันดับเดือนนี้</b><span class="mute">'+(a?'คุณอยู่ที่ '+a.my.rank+' จาก '+a.count+' คน · ★ '+a.my.s:'ดูอันดับรวมและรายเกม')+'<br>เริ่มใหม่ในอีก '+daysLeft()+' วัน</span></span><b class="ar">›</b></button>'
    +giftBox()+misBox()+'<button class="btn alt" id="bX" style="margin-top:16px">กลับหน้าหลัก</button><p class="crd">ไอคอนตัวช่วย: game-icons.net (CC BY 3.0)</p>';GAME=was;giftBind();
-  $('bX').onclick=()=>exit();document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{GAME=b.dataset.g;home();push();});}
+  $('bX').onclick=()=>exit();$('bGd').onclick=()=>{location.href='garden.html';};document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{GAME=b.dataset.g;home();push();});}
 /* ปุ่มย้อนกลับของมือถือ: กำลังเล่น/ดูอันดับ → หน้าด่าน → หน้ารวมเกม → แอป */
 gdp=(history.state&&history.state.g)||0;
 window.addEventListener('popstate',e=>{gdp=(e.state&&e.state.g)||0;if(gtr){gtr=false;return syncG();}if(gDepth()<=gdp)return syncG();
@@ -685,7 +691,9 @@ const MIS=[['ผ่าน 3 ด่าน','win',3],['ได้ 3 ดาว 2 ค
 const inv=()=>{db.inv=db.inv||{};return db.inv[ME.code]=db.inv[ME.code]||{ham:2,shuf:2,mv5:2,shd:2,mag:2};};
 const day=()=>{db.day=db.day||{};const d=thNow().toISOString().slice(0,10),o=db.day[ME.code];return o&&o.d===d?o:db.day[ME.code]={d,gift:0,win:0,s3:0,pts:0,cl:[0,0,0]};};
 function give(n){const I=inv(),K=Object.keys(BST),o=[];for(let i=0;i<n;i++){const k=K[Math.random()*K.length|0];I[k]++;o.push(BST[k][0]+' '+BST[k][1]);}save();return o.join(' และ ');}
-function track(s,st){const d=day();d.win++;d.pts+=s;if(st===3)d.s3++;save();}
+/* ผ่านด่าน = ของรางวัลไปรอรับในสวน ไม่เกินวันละ 10 ด่าน (p รอรับ, n ได้แล้ววันนี้) */
+function gdnWin(){try{const K='canteen_garden_win',a=JSON.parse(localStorage.getItem(K)||'{}'),t=thNow().toISOString().slice(0,10),o=a[ME.code]||{p:0};if(o.d!==t){o.d=t;o.n=0;}if(o.n<10){o.n++;o.p++;}a[ME.code]=o;localStorage.setItem(K,JSON.stringify(a));}catch(e){}}
+function track(s,st){gdnWin();const d=day();d.win++;d.pts+=s;if(st===3)d.s3++;save();}
 function giftBox(){const d=day();return(d.gift?'':'<button class="gk gf" id="gG"><span class="gi">🎁</span><span class="n"><b>ของขวัญวันนี้</b><span class="mute">ตัวช่วย 2 ชิ้น และเติมหัวใจเต็ม</span></span><span class="gt2">รับเลย</span></button>')+'<div id="gM" role="status"></div>';}
 function misBox(){const d=day(),I=inv();return'<section class="gs"><h2>ภารกิจวันนี้</h2>'+MIS.map((m,i)=>{const v=Math.min(m[2],d[m[1]]),ok=v>=m[2];return'<div class="mis"><span class="mi">'+['🏆','⭐','🔥'][i]+'</span><span class="n"><b>'+m[0]+'</b><span class="mb"><i style="width:'+v/m[2]*100+'%"></i></span></span>'+(d.cl[i]?'<span class="ok">รับแล้ว ✓</span>':ok?'<button data-m="'+i+'">รับรางวัล</button>':'<span class="mute">'+v.toLocaleString()+'/'+m[2].toLocaleString()+'</span>')+'</div>';}).join('')+'</section><section class="gs"><h2>ตัวช่วยที่มี</h2><div class="bag">'+Object.keys(BST).map(k=>'<span><em>'+BST[k][0]+'</em>'+BST[k][1]+'<b>×'+I[k]+'</b></span>').join('')+'</div></section>';}
 function giftBind(){const got=t=>{snd('gift');hub(true);$('gM').innerHTML=say('ได้ '+t+' แล้ว เอาไปใช้ในเกมได้เลย');$('gM').scrollIntoView({block:'nearest'});};$('gR').onclick=()=>{RT='all';RF=true;rank();push();};if($('gG'))$('gG').onclick=()=>{const d=day();if(d.gift)return;d.gift=1;life().n=LMAX;got(give(2)+' และหัวใจเต็ม');};
@@ -724,7 +732,7 @@ function skOrder(l){const d=SKD[l.d[skR(l.d.length)]];let it=d[1].split(' ');con
   if(l.ex&&Math.random()<.55){const x=['sticky','chicken'][skR(2)];if(!it.includes(x)){it.push(x);note.push('เพิ่ม'+nm(x));}}
   return{n:d[0],it,note};}
 /* กติกา: ใส่ของให้ตรงออเดอร์ → แตะครกตำตามจังหวะ → เสิร์ฟเอง · ของที่ไม่มีใครสั่งจะเด้งออก */
-const SKP=.62,SKW=.115,SKN=9;   /* จังหวะตำ (วิ) · ช่วงที่นับว่าตรงจังหวะ · แรงตำที่ต้องสะสม (ตรงจังหวะ=3 ไม่ตรง=1) */
+const SKP=.72,SKW=.17,SKN=9;   /* จังหวะตำ (วิ) · ช่วงที่นับว่าตรงจังหวะ · แรงตำที่ต้องสะสม (ตรงจังหวะ=3 ไม่ตรง=1) */
 const skCnt=(a,k)=>a.filter(x=>x===k).length;
 const skSub=(a,b)=>a.every(k=>skCnt(a,k)<=skCnt(b,k));
 function skNew(i,l){return{i,l,c:Array(l.sl).fill(null),wait:Array(l.sl).fill(0),pot:[],hp:3,s:0,combo:0,chain:0,left:l.n,done:0,next:.4,rdy:-1,n:0,bt:0,beat:0,gap:0,fire:0,fever:0,on:false,end:false};}
@@ -976,7 +984,7 @@ const SK=[
  {"n":16,"e":"duck","d":["ped","mam","lao"],"sl":3,"n2":"ลูกค้าเหมาร้าน","hot":1,"no":1,"ex":1,"vip":1,"mem":3,"pat":17.6,"gap":6.7}
 ];
 /* ความยาก: ยิ่งด่านสูงลูกค้ามาถี่ขึ้นและรอได้สั้นลง (จูนด้วยการจำลองผู้เล่นช้า กลาง เร็ว) */
-SK.forEach((l,i)=>{const h=i/99;l.gap=Math.max(.7,l.gap*(.65-.28*h));l.pat*=1-.22*Math.sqrt(h);});
+SK.forEach((l,i)=>{const h=i/99;l.gap=Math.max(.7,l.gap*(.65-.28*h));l.pat*=1-.17*Math.sqrt(h);});
 const skShelf=l=>{const a=[];l.d.forEach(d=>SKD[d][1].split(' ').forEach(k=>{if(!a.includes(k))a.push(k);}));if(l.ex)['sticky','chicken'].forEach(k=>{if(!a.includes(k))a.push(k);});['garlic','salt','shallot','cabbage','egg'].forEach(k=>{if(a.length<8&&!a.includes(k))a.push(k);});return a;};
 const skIcons=(a,z)=>[...new Set(a)].map(k=>{const n=a.filter(x=>x===k).length;return'<span>'+pic(k,z)+(n>1?'<b>'+n+'</b>':'')+'</span>';}).join('');
 function skHud(){txt('hHeart','❤️'.repeat(Math.max(0,Q.hp))||'–');txt('hTime','ลูกค้า '+Math.min(Q.l.n,Q.done)+'/'+Q.l.n);txt('hScore',Q.s.toLocaleString()+' แต้ม');const d=$('kd');if(d)d.hidden=!Q.pot.length||Q.n>0;
