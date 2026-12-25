@@ -37,6 +37,7 @@ OneSignalDeferred.push(async function(OneSignal){
       notifyButton: { enable: false }
     });
     if(typeof updateNotifBtn==='function')updateNotifBtn();
+    if('Notification' in window&&Notification.permission==='granted'&&!OneSignal.User.PushSubscription.optedIn)await OneSignal.User.PushSubscription.optIn();
   }catch(e){console.warn('OneSignal init failed',e);}
 });
 </script>
@@ -139,6 +140,7 @@ OneSignalDeferred.push(async function(OneSignal){
   .thumb{width:48px;height:48px;border-radius:10px;object-fit:cover;cursor:pointer;border:1px solid var(--line);flex-shrink:0;position:relative;}
   .thumb-wrap{position:relative;flex-shrink:0;}
   .thumb-wrap .zoom{position:absolute;right:2px;bottom:2px;background:rgba(15,23,42,.72);color:#fff;font-size:9px;padding:1px 4px;border-radius:5px;pointer-events:none;}
+  .allreg{text-align:center;padding:13px 14px;border:2px solid var(--brand,#062F6E);} .allreg b{font-size:15px;} .allreg .choice{margin-top:9px;} .allreg .ch{white-space:nowrap;padding:12px 4px;font-size:15px;} .allreg small{display:block;margin-top:9px;color:var(--muted);font-size:12.5px;}
   .choice{display:flex;gap:10px;margin-top:12px;}
   .ch{flex:1;border:2px solid var(--line);background:#fff;border-radius:11px;padding:11px;font-family:inherit;font-weight:800;font-size:14px;cursor:pointer;transition:.1s;}
   .ch-yes{background:#fff;color:#15803d;border-color:var(--pos);} .ch-no{background:#fff;color:var(--neg);border-color:var(--neg);}
@@ -2690,7 +2692,7 @@ function doCheckin(){const mk=currentMealWindow();
       if(dup){ciResult={status:'dup',meal:mk};}
       else{ciAdd(thNow().date,mk);apiPost('checkin',{date:thNow().date,meal:mk});try{localStorage.setItem(key,'1');}catch(e){}ciResult={status:'ok',meal:mk};}}}
   go('checkin');}
-const APP_VERSION='7.15.0';
+const APP_VERSION='7.16.0';
 function baseUrl(){return location.href.split('?')[0].split('#')[0];}
 /* เมนูวันนี้ — แสดงตามช่วงเวลา (เวลาไทย): ≤08:00 ทั้ง 3 คาบ · ≤13:00 เที่ยง+เย็น · ≤18:00 เย็น · หลัง 18:00 วันถัดไป */
 function todayMenuInfo(){const n=thNow();let meals=['breakfast','lunch','dinner'],nextDay=false;
@@ -3051,20 +3053,21 @@ function notifyModal(icon,accent,title,msg,primaryLabel,primaryFn){
   o.onclick=function(e){if(e.target===o)o.remove();};
   document.querySelector('.screen').appendChild(o);
 }
+/* เด้งเองทุกเครื่อง ไม่ต้องเปิดการแจ้งเตือน: ยังไม่ลงรอบนี้ → เตือนวันละครั้ง · 6 ชม.สุดท้ายเตือนทุกครั้งที่เปิดแอป · ลงแล้วไม่กวน */
+const _nShown={};
 function notifyCheck(){
-  if(screen!=='home'||!stateFresh)return;           /* เด้งเฉพาะหน้าแรก และต่อเมื่อโหลดข้อมูลจริงแล้ว */
-  if(!userMenuReady()||!regOpen())return;           /* ต้องมีเมนูเผยแพร่ + ยังเปิดรับอยู่ */
-  var hl=hoursLeft();
-  if(hl>0&&hl<=6&&!notifSeen('dl')){                 /* ใกล้หมดเวลา (≤6 ชม.) เด้งก่อน */
-    notifMark('dl');
-    notifyModal('⏰','var(--neg)','ใกล้หมดเวลาลงทะเบียน!','เหลืออีกประมาณ <b>'+Math.ceil(hl)+' ชม.</b> จะปิดรับลงทะเบียนรอบนี้<br>(ปิด '+regDlText()+')<br>รีบลงทะเบียนก่อนหมดเวลานะครับ','📝 ลงทะเบียนเลย',startUser);
-    return;
+  if(screen!=='home'||!stateFresh||document.querySelector('.modal-ov'))return;   /* เฉพาะหน้าแรก และโหลดข้อมูลจริงแล้ว */
+  const done=(regDoneMap()[regRoundKey()]||[]).length>0,hl=hoursLeft(),day='day_'+thNow().date;
+  if(userMenuReady()&&regOpen()&&!done){
+    if(hl<=6){if(!_nShown.dl){_nShown.dl=1;notifMark(day);
+      notifyModal('⏰','var(--neg)','ใกล้หมดเวลาลงทะเบียน!','เหลืออีกประมาณ <b>'+(hl<1?Math.max(1,Math.round(hl*60))+' นาที':Math.ceil(hl)+' ชม.')+'</b><br>ปิดรับ '+regDlText(),'ลงทะเบียน',startUser);return;}}
+    else if(!notifSeen(day)){const nw=!notifSeen('menu');notifMark(day);notifMark('menu');
+      notifyModal('🍽️','var(--brand)',nw?'มีเมนูใหม่แล้ว!':'อย่าลืมลงทะเบียนอาหาร',periodLabel()+'<br>ปิดรับ '+regDlText(),'ลงทะเบียน',startUser);return;}
   }
-  if(!notifSeen('menu')){                            /* มีเมนูใหม่ เด้งครั้งแรกที่เห็นรอบนี้ */
-    notifMark('menu');
-    notifyModal('🍽️','var(--brand)','มีเมนูใหม่แล้ว!','เปิดให้ลงทะเบียนรับประทานอาหารรอบใหม่แล้ว<br>('+periodLabel()+')<br>ปิดรับ '+regDlText(),'📝 ลงทะเบียนเลย',startUser);
-    return;
-  }
+  /* ชวนเปิดแจ้งเตือนเอง วันละครั้ง จนกว่าจะอนุญาต (เบราว์เซอร์บังคับให้ผู้ใช้กดอนุญาตเอง) */
+  if(nsPushSupported()&&Notification.permission==='default'&&!(nsIOS()&&!nsIsStandalone())){let last='';try{last=localStorage.getItem('notif_ask')||'';}catch(e){}
+    if(last!==day&&!_nShown.ask){_nShown.ask=1;try{localStorage.setItem('notif_ask',day);}catch(e){}
+      notifyModal('🔔','var(--brand)','ให้แอปเตือนลงทะเบียนไหม','เตือนเองก่อนหมดเวลา แม้ไม่ได้เปิดแอป<br>กดเปิด แล้วเลือก “อนุญาต”','เปิดเลย',nsSubscribe);}}
 }
 /* ===== Web Push (OneSignal) — ปุ่ม "เปิดการแจ้งเตือน" เด้งหน้าจอเหมือน LINE =====
    พนักงานต้องกดอนุญาตครั้งเดียว จากนั้นเซิร์ฟเวอร์ส่ง push เด้งได้แม้ปิดแอป */
@@ -3077,6 +3080,7 @@ function updateNotifBtn(){var el=document.getElementById('notifBtn');if(!el)retu
   if(nsGranted()){el.innerHTML='🔔 การแจ้งเตือนเปิดอยู่ ✓';el.style.color='var(--pos)';el.style.opacity='.75';el.onclick=null;return;}
   el.innerHTML='🔔 เปิดการแจ้งเตือน (เด้งเตือนเมื่อมีเมนู / ใกล้หมดเวลา)';el.style.color='var(--brand)';el.style.opacity='1';el.onclick=nsSubscribe;}
 function nsSubscribe(){
+  if(nsPushSupported()&&Notification.permission==='denied'){showPopup('🔕','เคยปิดการแจ้งเตือนไว้','เปิดใหม่ได้ที่ ตั้งค่ามือถือ → แอป (หรือ Chrome) → การแจ้งเตือน → อนุญาต');return;}
   if(!nsPushSupported()){showPopup('😕','อุปกรณ์นี้ไม่รองรับ','เบราว์เซอร์/อุปกรณ์นี้ยังไม่รองรับการแจ้งเตือนแบบเด้งหน้าจอ');return;}
   if(nsIOS()&&!nsIsStandalone()){showPopup('📲','iPhone ต้องติดตั้งแอปก่อน','บน iPhone: กดปุ่มแชร์ → "เพิ่มลงในหน้าจอโฮม" แล้วเปิดแอปจากไอคอน<br>จากนั้นจึงกดเปิดการแจ้งเตือนได้ (ข้อจำกัดของ iOS)');return;}
   window.OneSignalDeferred=window.OneSignalDeferred||[];
@@ -3118,6 +3122,7 @@ function renderUserReg(){const di=regDayIdx,day=menuDays[di],d=thDateISO(day.dat
   body().innerHTML=`<div class="hero"><div class="n">${currentUser.name}</div><div class="meta">รหัส ${currentUser.code} · ${currentUser.dept}</div>${currentUser.daily?'<div style="margin-top:7px"><span style="background:rgba(255,255,255,.2);padding:4px 11px;border-radius:9px;font-size:12.5px;font-weight:700">👷 พนักงานรายวัน · ลงได้เฉพาะคาบเที่ยง</span></div>':''}</div>
   <div class="progress">${menuDays.map((_,i)=>`<span class="${i<di?'on':i===di?'cur':''}"></span>`).join('')}</div>
   <div class="datehdr"><div class="sub">วันที่ ${di+1} จาก ${menuDays.length} · เลือกการทานแต่ละคาบ</div><div class="big">${d.dow} ${d.short}</div></div>
+  ${prevRegDay(di)<0?`<div class="card allreg"><b>ลงรวดเดียวทั้งรอบ</b><div class="choice"><button class="ch ch-yes" onclick="regAllAsk(true)">✓ ทานทั้งหมด</button><button class="ch ch-no" onclick="regAllAsk(false)">✕ ไม่ทานสักมื้อ</button></div><small>หรือเลือกทีละวันด้านล่าง</small></div>`:''}
   ${am.map(m=>{const items=day.meals[m[0]];const sel=rec[m[0]];
     const thumbs=items.map((x,ix)=>x.img?`<div class="thumb-wrap" onclick="openImgItem(${di},'${m[0]}',${ix})"><img class="thumb" src="${x.img}"><span class="zoom">🔍</span></div>`:'').join('');
     return `<div class="card meal-card"><div class="meal-head"><div class="meal-ic">${m[2]}</div><div style="flex:1"><div class="mn">${m[1]}</div><div class="items">${items.map(x=>x.name).join(' / ')}</div></div>${thumbs}</div>
@@ -3125,6 +3130,11 @@ function renderUserReg(){const di=regDayIdx,day=menuDays[di],d=thDateISO(day.dat
   <div style="height:6px"></div>
   <button class="btn btn-brand" onclick="confirmDay()">${di===menuDays.length-1?'ยืนยัน · เสร็จสิ้น':'ยืนยัน'}</button>
   <button class="btn btn-ghost" onclick="${prevRegDay(di)<0?'cancelReg()':'prevDay()'}">${prevRegDay(di)<0?'ยกเลิก':'‹ กลับไปแก้ไข'}</button>`;}
+/* ลงรวดเดียวทั้งรอบ: ถามยืนยันก่อน เพราะส่งแล้วแก้ไม่ได้ */
+function regAllAsk(eat){const D=menuDays.map((_,i)=>i).filter(regDayHasMeals),n=D.reduce((a,i)=>a+availMealsFor(currentUser,i).length,0),o=document.createElement('div');o.className='modal-ov';
+  o.innerHTML=`<div class="modal-bx"><div class="mi">${eat?'🍽️':'🙅'}</div><div class="mt">${eat?'ทานทั้งหมด':'ไม่ทานสักมื้อ'} ใช่ไหม</div><div class="mm">ลงให้ครบ ${D.length} วัน รวม ${n} คาบ<br>ลงได้ 1 ครั้งต่อรอบ ส่งแล้วแก้ไม่ได้</div><button class="btn btn-brand" style="margin:0">ยืนยัน${eat?'ทานทั้งหมด':'ไม่ทานสักมื้อ'}</button><button class="btn btn-ghost" style="margin:9px 0 0">ยกเลิก</button></div>`;
+  const b=o.querySelectorAll('button');b[0].onclick=()=>{o.remove();if(!currentUser)return;const r=registrations[currentUser.code]={};D.forEach(i=>{r[i]={};availMealsFor(currentUser,i).forEach(m=>{r[i][m[0]]=eat;});});go('userDone');};b[1].onclick=()=>o.remove();o.onclick=e=>{if(e.target===o)o.remove();};
+  document.querySelector('.screen').appendChild(o);}
 function setMeal(di,mk,eat){registrations[currentUser.code]=registrations[currentUser.code]||{};registrations[currentUser.code][di]=registrations[currentUser.code][di]||{};registrations[currentUser.code][di][mk]=eat;render();}
 /* เลือกครบแต่ละวันแล้วไปวันถัดไป — ยังไม่ส่ง server (ส่งทีเดียวทั้งรอบตอนจบ = atomic กันข้อมูลลงไม่ครบ) */
 function confirmDay(){const di=regDayIdx,am=availMealsFor(currentUser,di),rec=(registrations[currentUser.code]||{})[di]||{};if(!am.every(m=>m[0] in rec)){toast('กรุณาเลือกให้ครบทุกคาบ');return;}
@@ -3838,7 +3848,7 @@ function outputCanvas(cv,act){if(act==='save')saveCanvasJpg(cv);else shareCanvas
 function renderUserHelp(){const S=[
   ['📝','กด “ลงทะเบียนรับประทานอาหาร”','ปุ่มสีน้ำเงินที่หน้าแรก'],
   ['🔢','ใส่รหัสพนักงาน แล้วกด ✓','จำรหัสไม่ได้ กด “ค้นหาชื่อ”'],
-  ['🍽️','เลือก <i class="y">ทาน</i> หรือ <i class="x">ไม่ทาน</i> ทุกคาบ','ระดับ 4+ ได้ 3 คาบ · รายวัน–ระดับ 3 ได้เที่ยง'],
+  ['🍽️','เลือก <i class="y">ทาน</i> หรือ <i class="x">ไม่ทาน</i> ทุกคาบ','หรือกด ทานทั้งหมด / ไม่ทานสักมื้อ ครั้งเดียวจบ'],
   ['✅','กด “ยืนยัน” จนครบทุกวัน','เสร็จแล้วขึ้น “ลงทะเบียนสำเร็จ”'],
   ['⏰','ลงได้ 1 ครั้งต่อรอบ','รอบนี้ปิดรับ '+regDlText()],
   ['📱','สแกน QR หน้าโรงอาหารทุกครั้ง','เพื่อยืนยันว่ามาทานจริง']];

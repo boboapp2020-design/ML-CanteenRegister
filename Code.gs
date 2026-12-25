@@ -896,7 +896,7 @@ function cleanReminderPropsNow() { _cleanReminderProps_(); return 'ล้าง 
 // ส่งค่าทั้งชุดทุกครั้งแล้วเซิร์ฟเวอร์เก็บค่าที่สูงกว่า จึงส่งซ้ำได้โดยคะแนนไม่เพี้ยน
 var SHEET_GAME = 'คะแนนเกม';
 var GAME_IDS = ['kitchen', 'puzzle', 'somtam'];
-var GAME_LEVELS = 200;
+var GAME_LEVELS = 500;
 var GAME_MAX = 30000;   // คะแนนสูงสุดต่อด่านที่ยอมรับ
 var GAME_UNIT_TOP = 5;  // คะแนนหน่วยงาน = รวมคนเก่งสุด 5 คน
 function gameTxt_(v, n) { return String(v || '').replace(/^[=+\-@\s]+/, '').slice(0, n); }
