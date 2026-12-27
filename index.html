@@ -312,6 +312,27 @@ OneSignalDeferred.push(async function(OneSignal){
     .app-body.center{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;align-content:center;} .app-body.center::before,.app-body.center::after{display:none;} .app-body.center>div,.app-body.center>#notifBtn{grid-column:1/3;} .app-body.center{padding-top:4px;padding-bottom:4px;} .app-body.center>div:first-child{margin-bottom:4px!important;}
     .app-body>div:first-child>div[style*="56px"],.app-body>div:first-child>div[style*="62px"]{font-size:34px!important;margin-bottom:0!important;} .app-body:not(.keys):not(.center)>.btn{padding:11px;}
   }
+  /* หน้าแรก: ปุ่ม โลโก้ ตัวหนังสือ ยืดตามความสูงจอ เต็มพอดีทุกเครื่อง */
+  .app-body.center{--u:1vh;} @supports(height:1dvh){.app-body.center{--u:1dvh;}}
+  @media(min-height:501px),(orientation:portrait){
+    .app-body.center::before,.app-body.center::after{display:none;} .app-body.center{justify-content:space-evenly;}
+    .app-body.center>.hub-btn{flex:1 0 auto;max-height:max(86px,calc(var(--u)*13));}
+  }
+  @media(min-height:701px){
+    .app-body.center{padding-top:clamp(10px,calc(var(--u)*1.6),26px);padding-bottom:clamp(10px,calc(var(--u)*1.6),26px);}
+    .app-body.center>div:first-child>img{width:clamp(84px,calc(var(--u)*13),190px)!important;height:clamp(84px,calc(var(--u)*13),190px)!important;border-radius:24%!important;}
+    .app-body.center .home-name{font-size:clamp(17px,min(calc(var(--u)*2.4),5vw),32px);line-height:1.35;}
+    .app-body.center .mb{max-width:min(92%,460px);} .app-body.center .mb small{font-size:clamp(12px,min(calc(var(--u)*1.6),3.6vw),18px);} .app-body.center .mb b{font-size:clamp(15px,min(calc(var(--u)*2),4.4vw),23px);}
+    .app-body.center>.hub-btn{margin-bottom:clamp(8px,calc(var(--u)*1.3),18px);padding-top:8px;padding-bottom:8px;gap:clamp(11px,3.4vw,20px);font-size:clamp(15.5px,min(calc(var(--u)*2.1),4.5vw),25px);}
+    .app-body.center>.hub-btn small{font-size:clamp(11.5px,min(calc(var(--u)*1.6),3.4vw),18px);line-height:1.4;}
+    .app-body.center>.hub-btn .ic{width:clamp(42px,min(calc(var(--u)*6.2),14vw),82px);height:clamp(42px,min(calc(var(--u)*6.2),14vw),82px);border-radius:28%;} .app-body.center>.hub-btn .ic .em{width:74%;height:74%;} .app-body.center>.hub-btn .ic>img{width:74%!important;height:95%!important;}
+    .app-body.center .note{font-size:clamp(12.5px,min(calc(var(--u)*1.65),3.7vw),19px);padding:4px;} .app-body.center .admin-link{margin-top:0;font-size:clamp(12.5px,min(calc(var(--u)*1.55),3.4vw),18px);padding-top:clamp(5px,calc(var(--u)*.9),12px);padding-bottom:clamp(5px,calc(var(--u)*.9),12px);}
+  }
+  /* จอเตี้ยที่มีกล่องเมนู: โลโก้อยู่ข้างกล่องเมนู ปุ่มทุกปุ่มจึงเห็นครบ */
+  @media(max-height:790px){
+    .app-body.center>div:first-child:has(.mb-wrap){display:flex;align-items:center;justify-content:center;gap:12px;} .app-body.center>div:first-child:has(.mb-wrap)>.home-name{display:none;}
+    .app-body.center>div:first-child:has(.mb-wrap)>img{order:-1;flex:none;margin:0!important;} .app-body.center .mb-wrap{margin:6px 0;min-width:0;} .app-body.center .mb{max-width:100%;padding:7px 13px;} .app-body.center .mb::before,.app-body.center .mb::after{display:none;}
+  }
 </style>
 </head>
 <body>
@@ -2721,7 +2742,7 @@ function doCheckin(){const mk=currentMealWindow();
       if(dup){ciResult={status:'dup',meal:mk};}
       else{ciAdd(thNow().date,mk);apiPost('checkin',{date:thNow().date,meal:mk});try{localStorage.setItem(key,'1');}catch(e){}ciResult={status:'ok',meal:mk};}}}
   go('checkin');}
-const APP_VERSION='7.20.2';
+const APP_VERSION='7.20.3';
 function baseUrl(){return location.href.split('?')[0].split('#')[0];}
 /* เมนูวันนี้ — แสดงตามช่วงเวลา (เวลาไทย): ≤08:00 ทั้ง 3 คาบ · ≤13:00 เที่ยง+เย็น · ≤18:00 เย็น · หลัง 18:00 วันถัดไป */
 function todayMenuInfo(){const n=thNow();let meals=['breakfast','lunch','dinner'],nextDay=false;
