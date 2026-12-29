@@ -1153,11 +1153,50 @@ function palView_(rows, code, now) {
   out.left = Math.max(0, out.left);
   return out;
 }
+// ---------- รางวัลอันดับประจำเดือน (อันดับรวมทุกเกม) ----------
+// ได้เป็นแต้มแลกของ รับได้ครั้งเดียวต่อเดือน ภายในเดือนถัดไป · แก้คู่กับ PRZ ใน game.html
+var SHEET_PRIZE = 'รางวัลเกม';
+var PRIZE_FROM = '2027-01';   // เดือนแรกที่มีรางวัล
+function prizePts_(rank) { return rank === 1 ? 2000 : rank === 2 ? 1500 : rank === 3 ? 1000 : rank <= 10 ? 500 : 0; }
+function prevMonth_(m) { var y = Number(m.slice(0, 4)), o = Number(m.slice(5)) - 1; if (!o) { o = 12; y--; } return y + '-' + ('0' + o).slice(-2); }
+function prizeSheet_() {
+  var sh = SS.getSheetByName(SHEET_PRIZE);
+  if (!sh) {
+    sh = SS.insertSheet(SHEET_PRIZE);
+    sh.getRange('A:G').setNumberFormat('@');
+    sh.appendRow(['เดือน', 'รหัส', 'ชื่อ', 'อันดับ', 'แต้มแลก', 'เครื่อง', 'รับเมื่อ']);
+  }
+  return sh;
+}
+function prizeOf_(rows, month, code) {
+  var pm = prevMonth_(month);
+  if (pm < PRIZE_FROM) return null;
+  var my = gameAll_(rows, pm, code).my, p = my ? prizePts_(my.rank) : 0;
+  if (!p) return null;
+  var got = prizeSheet_().getDataRange().getValues().filter(function (r) { return gameMonth_(r[0]) === pm && String(r[1]) === code; })[0];
+  return { m: pm, rank: my.rank, p: p, dev: got ? String(got[5]) : '' };
+}
+function prizeTake_(data, code) {   // เครื่องเดิมกดซ้ำได้คำตอบเดิม เครื่องอื่นรับซ้ำไม่ได้
+  var dev = gameTxt_(data.dev, 24), lock = LockService.getScriptLock();
+  if (!dev) return { ok: false, error: 'bad data' };
+  lock.waitLock(15000);
+  try {
+    var month = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM'), z = prizeOf_(gameRows_(gameSheet_(), ''), month, code);
+    if (!z || z.m !== String(data.prize)) return { ok: false, error: 'gone' };
+    if (z.dev && z.dev !== dev) return { ok: false, error: 'got' };
+    if (!z.dev) {
+      prizeSheet_().appendRow([z.m, code, gameTxt_(data.name, 60), String(z.rank), String(z.p), dev, Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm:ss')]);
+      SpreadsheetApp.flush();
+    }
+    return { ok: true, m: z.m, rank: z.rank, p: z.p };
+  } finally { lock.releaseLock(); }
+}
 function gameSync(data) {
   var game = String(data.game || ''), code = String(data.code || '');
   if (GAME_IDS.indexOf(game) < 0) return { ok: false, error: 'unknown game' };
   if (!/^\d{1,8}$/.test(code)) return { ok: false, error: 'bad code' };
   if (!gameAllowed_(code)) return { ok: false, error: 'noreg' };
+  if (data.prize) return prizeTake_(data, code);
   var month = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM');
   var sent = String(data.month || '') === month;   // คะแนนที่ค้างมาจากเดือนก่อนไม่นับ
   var best = gameArr_(sent ? data.best : [], GAME_MAX), star = gameArr_(sent ? data.star : [], 3);
@@ -1184,7 +1223,8 @@ function gameSync(data) {
       rows = rows.filter(function (r) { return r !== me; }); rows.push(rec);
     } finally { lock.releaseLock(); }
   }
-  return { ok: true, month: month, best: best, star: star, open: open, board: gameBoard_(rows, month, code), all: gameAll_(gameRows_(sh, ''), month, code) };
+  var every = gameRows_(sh, ''), pz = prizeOf_(every, month, code);
+  return { ok: true, month: month, best: best, star: star, open: open, board: gameBoard_(rows, month, code), all: gameAll_(every, month, code), prize: pz && (!pz.dev || pz.dev === gameTxt_(data.dev, 24)) ? pz : null };
 }
 // อันดับรวมทุกเกม: เรียงตามดาวรวม ดาวเท่ากันดูแต้มรวม แล้วดูว่าใครทำได้ก่อน
 function gameAll_(rows, month, code) {
